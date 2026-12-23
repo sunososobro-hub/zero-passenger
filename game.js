@@ -267,7 +267,8 @@ function quit(why){const n=net;net=null;if(n){n.ws.onclose=null;try{n.ws.close()
 function room0(){$('lin').hidden=!!net;$('lrm').hidden=!net;if(!net)return;$('code').textContent=net.code;
   const ids=Object.keys(net.names);$('pls').textContent='';for(const i of ids){const li=document.createElement('li');li.textContent=net.names[i]+(+i===net.hostId?'（房主）':'')+(+i===net.id?'（你）':'');$('pls').append(li)}
   $('lst').textContent=net.on?'這局還在進行':`目前 ${ids.length} 人。`+(net.host?ids.length<2?'把連結傳給朋友，或先自己開始試玩。':'人到齊就開始。':'等房主開始。');$('st').hidden=!net.host;$('st').disabled=false}
-function connect(code,create){lm('連線中');const ws=new WebSocket(location.origin.replace(/^http/,'ws')+`/ws?room=${code}`+(create?'&create=1':''));
+const RETRY=3;
+function connect(code,create,tries=0){lm(tries?`連線中，第 ${tries+1} 次嘗試`:'連線中');const ws=new WebSocket(location.origin.replace(/^http/,'ws')+`/ws?room=${code}`+(create?'&create=1':''));
   const n={ws,code,host:create,id:0,hostId:create?0:1,names:{},on:false,ps:{},ts:0,ti:0,ep:-1,evq:[],act:k=>ws.send(JSON.stringify({t:'a',k,a:+me().a.toFixed(3)})),
     all:o=>ws.send('*|'+JSON.stringify(o)),one:(i,o)=>ws.send(i+'|'+JSON.stringify(o))};
   const nm=clean($('nm').value);try{localStorage.setItem('zero-passenger-name',nm)}catch{}
@@ -278,7 +279,7 @@ function connect(code,create){lm('連線中');const ws=new WebSocket(location.or
       if(d.t==='leave'){delete n.names[d.id];if(n.on&&n.ps[d.id]!==undefined){release(n.ps[d.id]);delete n.ps[d.id]}lobbyOut()}
       return}
     let d;try{if(create){const i=m.indexOf('|');hostHear(+m.slice(0,i),JSON.parse(m.slice(i+1)))}else guestHear(JSON.parse(m))}catch(x){console.error(x)}};
-  ws.onclose=()=>{if(net===n)quit('連線斷了，再加入一次');else if(!net)lm('連不上，等一下再試')}}
+  ws.onclose=()=>{if(net===n)quit('連線斷了，再加入一次');else if(!net&&!n.id){if(tries<RETRY)setTimeout(()=>!net&&connect(code,create,tries+1),700*(tries+1));else lm('連不上，等一下再試')}}}
 const lobbyOut=()=>{net.all({t:'l',names:net.names,host:net.hostId,on:net.on});room0()};
 const mkCode=()=>Array.from({length:4},()=>pick(NC)).join('');
 /* 房主 */
