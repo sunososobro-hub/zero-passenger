@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>零號乘客</title>
+<meta name="claude:search" content="A first-person 3D zombie outbreak speedrun game set on a cruise ship at night, in Traditional Chinese. You play patient zero: bite passengers, who turn into zombies and bite others, search beds and wardrobes for people hiding, and infect all 50 before the rescue helicopter lands. Warm ship interiors with wine-red carpet; reverse hide and seek, infection tag.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Noto+Serif+TC:wght@900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff3e2;--wine:#6d1226;--deep:#1c0710;--bile:#b8d94a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--ink);font:500 16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+button{font-family:inherit;font-size:17px;font-weight:700;line-height:1;min-height:48px;padding:0 26px;border:0;border-radius:4px;background:var(--bile);color:#1c1a05;cursor:pointer}
+button.alt{background:#fff3e222;color:var(--ink)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000a}
+#top{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 18px;background:linear-gradient(#1c0710cc,#1c071000)}
+#top b{display:block;font-size:34px;line-height:1.05;font-weight:900;font-variant-numeric:tabular-nums}
+#top small{font-size:14px}
+#top div:last-child{text-align:right}
+#top div:nth-child(2){text-align:center}
+#cross{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border:2px solid #fff;border-radius:50%;opacity:.75}
+#cross.hot{width:30px;height:30px;margin:-15px;border-color:var(--bile);border-width:3px;opacity:1}
+#tip{position:absolute;left:0;right:0;top:calc(50% + 28px);text-align:center;font-weight:700}
+#msg{position:absolute;left:16px;right:16px;top:100px;text-align:center;font-size:20px;font-weight:900}
+#map{position:absolute;left:14px;bottom:14px;width:210px;height:88px;background:#1c0710b0;border-radius:4px}
+#sn{position:absolute;right:18px;bottom:18px;font-size:15px;font-weight:700}
+#fogx{position:absolute;inset:0;background:#fff;opacity:0}
+#red{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #7d0b1f;opacity:0}
+.touch #sn{display:none}.touch #map{bottom:auto;top:138px;width:150px;height:63px}
+#pads{position:fixed;right:16px;bottom:22px;display:none;gap:12px;align-items:flex-end}
+.touch #pads{display:flex}
+#pads button{border-radius:50%;width:92px;height:92px;padding:0;font-size:24px;font-weight:900;touch-action:none}
+#pads #psn,#pads #pq{width:68px;height:68px;font-size:18px;background:#fff3e2;color:#1c0710}
+#stick{position:fixed;width:110px;height:110px;margin:-55px;border:2px solid #fff8;border-radius:50%;pointer-events:none}
+#stick i{position:absolute;left:33px;top:33px;width:40px;height:40px;border-radius:50%;background:#fffa}
+</style>
+<canvas id="view" aria-label="遊戲畫面"></canvas>
+<div id="hud" hidden>
+  <div id="slit"></div><div id="red"></div><div id="fogx"></div>
+  <div id="top">
+    <div><b id="tm">0:00.0</b><small id="bst"></small></div>
+    <div><b id="cnt">1</b><small id="cov">偽裝中，沒人發現你</small></div>
+    <div><b id="heli">5:00</b><small>直升機抵達</small></div>
+  </div>
+  <div id="cross"></div><div id="tip"></div><div id="msg" role="status"></div>
+  <canvas id="map"></canvas><div id="bar" hidden><i></i></div><div id="sn"></div>
+</div>
+<div id="stick" hidden><i></i></div>
+<div id="pads"><button id="pq">守</button><button id="psn">聞</button><button id="pb">咬</button></div>
+<style>
+.pane{position:fixed;inset:0;overflow:auto;display:flex;align-items:safe center;padding:28px max(6vw,20px);background:linear-gradient(90deg,#3a0817f2 0,#3a0817c4 45%,#3a081722 100%)}
+.pane>div{max-width:470px}
+.pane h1{font:900 clamp(46px,9vw,84px)/1.02 "Noto Serif TC",serif;margin:0 0 14px}
+.pane p{margin:0 0 16px;font-size:17px}
+.pane dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 22px}
+.pane dt{font-weight:900;color:var(--bile)}.pane dd{margin:0}
+.pane nav{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.pane ol{margin:0;padding-left:1.4em;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.pane{background:#3a0817d9}#top b{font-size:25px}#top{padding:10px 12px}}
+</style>
+<section class="pane" id="menu"><div>
+  <h1>零號乘客</h1>
+  <p>海妃號，離岸第三夜。你吃了不該吃的生蠔，現在很餓。船上還有 50 個人，直升機 5 分鐘後到。最快把整船感染完。</p>
+  <dl id="keys"><dt>WASD</dt><dd>走動，滑鼠轉頭</dd><dt>左鍵</dt><dd>撲咬、翻床底、開衣櫃、撞門</dd><dt>E</dt><dd>聞，隔牆看到附近的活人</dd><dt>Q</dt><dd>叫最近 4 隻手下去你看的地方守</dd><dt>Esc</dt><dd>暫停</dd></dl>
+  <p>你跑得比人慢，別直線追。趁沒人看到偷咬，或叫手下先去堵。客房的人會翻陽台隔板逃到隔壁，殭屍不會翻。有人跑去打求救電話的話先咬他，電話打通直升機會早 40 秒到。</p>
+  <nav><button id="go">單人挑戰</button><button class="alt" id="onl">多人連線</button></nav>
+  <ol id="rank"></ol>
+</div></section>
+<style>
+#lobby input{width:100%;min-height:48px;font:700 18px "Noto Sans TC",sans-serif;padding:0 14px;border:0;border-radius:4px;background:#fff3e2;color:#1c0710}
+#lobby label{display:block;font-weight:700;margin:0 0 6px}
+#lobby .f{margin-bottom:16px;max-width:320px}#code{font-size:54px;font-weight:900;letter-spacing:.12em;line-height:1.1}
+#slit{position:absolute;inset:0;background:repeating-linear-gradient(#0c0406 0 5vh,#0c040600 5vh 11vh);display:none}
+#bar{position:absolute;left:50%;bottom:56px;width:180px;margin-left:-90px;height:8px;background:#0008;border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;background:#fff3e2}
+.touch #bar{bottom:auto;top:96px}
+</style>
+<section class="pane" id="lobby" hidden><div><h1>多人連線</h1>
+  <p>2 到 8 人。隨機一個是零號病人，其他人是乘客，混在 50 人裡。被咬就變殭屍，換邊繼續玩。</p>
+  <div id="lin"><div class="f"><label for="nm">你的名字</label><input id="nm" maxlength="10" autocomplete="off"></div>
+    <nav><button id="mk">開新房間</button></nav>
+    <div class="f"><label for="rc">或輸入房號</label><input id="rc" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="4 碼"></div>
+    <nav><button class="alt" id="jn">加入</button><button class="alt" id="bk">回主選單</button></nav></div>
+  <div id="lrm" hidden><div id="code"></div><p id="lst"></p><ol id="pls"></ol>
+    <nav style="margin-top:18px"><button id="st">開始</button><button class="alt" id="cl">複製邀請連結</button><button class="alt" id="lv">離開房間</button></nav></div>
+  <p id="lm" role="status"></p></div></section>
+<section class="pane" id="pause" hidden><div><h1>暫停</h1><nav><button id="res">繼續</button><button class="alt" id="re1">重來</button><button class="alt" id="qt" hidden>離開房間</button></nav></div></section>
+<section class="pane" id="end" hidden><div><h1 id="eh"></h1><p id="ep"></p><dl id="es"></dl><nav><button id="re2">再來一次</button><button class="alt" id="cp">複製成績</button></nav><ol id="rank2"></ol></div></section>
+
+<script src="sim.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
