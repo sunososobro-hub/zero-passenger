@@ -2,7 +2,9 @@
 let meI=PEOPLE;const L0={dash:0,stam:6},me=()=>actor(meI);
 const $=i=>document.getElementById(i),T=THREE,TAU=Math.PI*2;
 const calmMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const R=new T.WebGLRenderer({canvas:$('view'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.75));
+let R;try{R=new T.WebGLRenderer({canvas:$('view'),antialias:true})}catch{ // 沒有 3D 顯示：講清楚，選單與房間照常
+  R={setPixelRatio(){},setSize(){},render(){}};const w=document.createElement('p');w.textContent='這個瀏覽器沒開 3D 顯示，看不到畫面。請換 Chrome 或 Safari，或到瀏覽器設定打開硬體加速。';w.style.cssText='font-weight:900;color:#ffb3a7';document.querySelector('#menu h1').after(w)}
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));
 R.outputEncoding=T.sRGBEncoding;
 const S=new T.Scene(),cam=new T.PerspectiveCamera(74,1,.05,90);S.background=new T.Color('#1c0a12').convertSRGBToLinear();S.fog=new T.Fog(S.background,12,60);S.add(cam);cam.rotation.order='YXZ';
 const hemi=new T.HemisphereLight('#fff1dc','#8a5a50',1.0),sun=new T.DirectionalLight('#fff0d8',.55);sun.position.set(.5,1,.25);S.add(hemi,sun);
