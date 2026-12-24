@@ -13,17 +13,18 @@ const box=(p,m,x,y,z,w,h,d)=>{const o=new T.Mesh(B,m);o.position.set(x,y,z);o.sc
 function tex(w,h,f,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;if(rx){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry)}return t}
 
 const brass=L('#d2a352'),m={red:L('#b3263a')};
-/* ---------- 船：四層甲板。零件來自 meshmoor（models.jovenven.com），抓不到就用素色方塊頂著 ---------- */
-const CDN='https://models.jovenven.com/',SET='styles/modern-realistic/';
+/* ---------- 船：四層甲板。零件來自 meshmoor（models.jovenven.com），抓不到就用素色方塊頂著。
+   載模型、批次繪圖、室內燈光、操作、暫停、自動畫質都是 partmoor 的共用零件（全域 Partmoor），要改去那邊改 ---------- */
+const PM=Partmoor;
 const HTS=[3.3,3.7,3.7,3.4],P3=(o,y=0)=>new T.Vector3(o.x,heightAt(o.x,o.z)+y,o.z-deckOf(o.z)*OFF); // 遊戲座標 → 畫面座標
 const decks=DECKY.map(()=>{const g=new T.Group();S.add(g);return g}),inner=DECKY.map((_,d)=>{const g=new T.Group();decks[d].add(g);return g}); // inner：從挑高那邊看不到的零件，隔層時不畫
 const atrium=(x,z,d)=>(d===1||d===2)&&x>11*C-.2&&x<44*C+.2&&z>7*C-.3&&z<16*C+.3;
 /* 光：每格先算好亮度和顏色，乘進每個零件，不用即時燈 */
-const AMB=[[.36,.41,.44],[.46,.36,.25],[.42,.34,.25],[.26,.32,.44]],WARM=[1.15,.78,.44],COLD=[1.05,1.2,1.28],lampAt=[];
+const AMB=[[.36,.41,.44],[.46,.36,.25],[.42,.34,.25],[.26,.32,.44]],WARM=[1.15,.78,.44],COLD=[1.05,1.2,1.28],lampAt={push:l=>lamps.add({x:l.x,z:l.z,level:l.d,room:l.r,power:l.k,color:l.c})},lamps=PM.createLampLight({ambient:d=>AMB[d]});
 const open=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&grid[I(x,y)]!==WALL&&room[I(x,y)]>=0;
-const put3=[]; // [零件, 層, x, y, z, 轉角, sx, sy, sz, 亮度]
-const lit=(x,z,d)=>{const c=[...AMB[d]],rm=room[I(ci(x),Math.min(H-1,ci(z+d*OFF)))];for(const l of lampAt){if(l.d!==d)continue;const q=(l.x-x)**2+(l.z-z)**2;if(q>90)continue;const k=l.k*(l.r===rm||rm<0?1:.4)/(1+q/3.2);for(let i=0;i<3;i++)c[i]+=l.c[i]*k}return c};
-const item=(n,d,x,y,z,ry=0,s=[1,1,1])=>put3.push([n,d,x,y,z,ry,...s]);
+const lit=(x,z,d)=>{const rm=room[I(ci(x),Math.min(H-1,ci(z+d*OFF)))];return lamps.at(x,z,d,rm<0?undefined:rm)}; // 某個位置有多亮
+const batch=PM.createBatch(T,{light:i=>lit(i.x+Math.sin(i.turn)*.5,i.z+Math.cos(i.turn)*.5,i.d)});
+const item=(n,d,x,y,z,ry=0,s=[1,1,1])=>batch.add(n,{parent:atrium(x,z,d)?decks[d]:inner[d],d,x,y,z,turn:ry,scale:s});
 const lamp=(n,x,y,r,k=1,c=WARM,dy=0)=>{const d=y/DH|0,X=cc(x),Z=cc(y)-d*OFF;lampAt.push({d,x:X,z:Z,k,c,r});if(n)item(n,d,X,DECKY[d]+HTS[d]+dy,Z)};
 const CREWR=[1,4,8,9,10,11,12],isOpenSea=(x,y)=>{const l=y%DH,d=y/DH|0;return d===3?!(x>38&&x<46&&l>8&&l<14):d===2&&(l===0||l===22)&&x>11&&x<43};
 /* 燈 */
@@ -80,27 +81,18 @@ const KIT={closet:['wardrobe',.38],wardrobe:['wardrobe',.38],shower:['shower_sta
 const pil=new Map(props.filter(p=>p.k==='pillow').map(p=>[I(p.x,p.y),1])),spotI=[];
 const place=(k,x,y,fx,fy)=>{const q=KIT[k];if(!q)return -1;const d=y/DH|0,s=q[2]||1;let ry=Math.atan2(fx,fy),X=cc(x)-fx*q[1],Z=cc(y)-d*OFF-fy*q[1];
   if(k==='bed'){const u=pil.has(I(x,y-1));ry=u?0:Math.PI;Z+=u?-.95:.95}if(k==='lifeboat')ry+=Math.PI/2;if(k==='divider')ry=Math.PI/2;if(k==='engine')X+=.8;
-  item(q[0],d,X,DECKY[d],Z,ry,[s,s,s]);return put3.length-1};
+  return item(q[0],d,X,DECKY[d],Z,ry,[s,s,s])};
 for(const p of props)if(p.k!=='pillow'&&p.k!=='boat'&&!(p.k==='engine'&&p.dx===1))place(p.k,p.x,p.y,p.dx||0,p.dy===undefined?1:p.dy);
 spotDefs.forEach((s,i)=>spotI[i]=place(s.k,s.x,s.y,Math.sign(s.ax-s.x),Math.sign(s.ay-s.y)));
 /* 頂著用的方塊：[寬,高,深,顏色,底離地] */
 const FB={wall_crew:[1.6,3.4,.04,'#cdd0ca'],wall_tile:[1.6,3.4,.04,'#ded6c4'],wall_cream:[1.6,3.4,.04,'#d9ccaf'],wall_cream_rail:[1.6,3.4,.04,'#d9ccaf'],wall_mahogany:[1.6,3.4,.04,'#5c2418'],wall_deck:[1.6,3.4,.04,'#cfc8b6'],gallery_edge:[1.6,1.6,.1,'#b9904a',-.6],balcony_railing_mid:[1.6,1.1,.08,'#b9904a'],skylight:[8,.1,4.8,'#f0d79a'],swimming_pool:[11.2,.5,11.2,'#3aa8b4'],helipad:[9,.02,9,'#8a8a80'],
   grand_stair:[4.8,.1,6.4,'#8a1a26'],service_stair:[1.5,.1,6.4,'#555'],funnel:[6,13,8,'#e6dfcc'],water_slide:[5,9,5,'#1f6a70'],hot_tub:[3,.7,3,'#8f6238'],curb:[1.6,.45,1.6,'#cfc4b0'],roof:[11.4,.12,8.2,'#cfc8b6'],double_bed_mid:[1.6,.7,2.1,'#8c2030'],tube_lamp:[1.2,.1,.15,'#eef6ff',-.15],chandelier:[.8,.4,.8,'#ffdf9c',-1],ceiling_lamp_mid:[.5,.1,.5,'#ffe2a6',-.1],pipe_rack:[1.6,.15,2.4,'#8c8f8c',-.25],lamp_post:[.1,2.6,.1,'#8f6238'],column:[.4,3.4,.4,'#e0d8c8'],dropped_luggage:[.6,.4,.2,'#6b3d20'],round_table_mid:[1.6,.85,1.6,'#eee6d6'],lifeboat:[1.6,1.2,4.6,'#d8622a',1.2]};
 const ONLYBOX=new Set(['curb','roof']);
-/* 組成：同一層、同一種零件一次畫完 */
-const Q=new T.Quaternion(),UP=new T.Vector3(0,1,0),V1=new T.Vector3(),V2=new T.Vector3(),mtx=(a,m=new T.Matrix4())=>m.compose(V1.set(a[2],a[3],a[4]),Q.setFromAxisAngle(UP,a[5]),V2.set(a[6],a[7],a[8]));
-const bySet=new Map();put3.forEach((a,i)=>{const k=a[1]+(atrium(a[2],a[4],a[1])?'a':'b')+a[0];if(!bySet.has(k))bySet.set(k,[]);bySet.get(k).push(i)});const live={};
-function assemble(key,parts){const ids=bySet.get(key),d=+key[0];const home=key[1]==='a'?decks[d]:inner[d];for(const o of live[key]||[])home.remove(o);const col=new T.Color();
-  live[key]=parts.map(({g,m})=>{const o=new T.InstancedMesh(g,m,ids.length);ids.forEach((id,i)=>{const a=put3[id];o.setMatrixAt(i,mtx(a,M));const f=.5,l=lit(a[2]+Math.sin(a[5])*f,a[4]+Math.cos(a[5])*f,d);o.setColorAt(i,col.setRGB(...l))});o.frustumCulled=false;home.add(o);return o});
-  ids.forEach((id,i)=>{put3[id].at=[key,i]})}
-const M=new T.Matrix4(),boxOf=n=>{const b=FB[n]||[1.2,1.1,1,'#7b4a2a'],g=new T.BoxGeometry(b[0],b[1],b[2]);g.translate(0,b[1]/2+(b[4]||0),/^wall|^shop/.test(n)?b[2]/2:0);if(n.endsWith('_stair'))g.applyMatrix4(new T.Matrix4().makeShear?new T.Matrix4().set(1,0,0,0,0,1,-4/6.4,2,0,0,1,0,0,0,0,1):M);return[{g,m:new T.MeshStandardMaterial({color:lin(b[3]),roughness:.8})}]};
+/* 先全部用方塊擺好，馬上能玩 */
+const M=new T.Matrix4(),boxOf=n=>{const b=FB[n]||[1.2,1.1,1,'#7b4a2a'],g=new T.BoxGeometry(b[0],b[1],b[2]);g.translate(0,b[1]/2+(b[4]||0),/^wall|^shop/.test(n)?b[2]/2:0);if(n.endsWith('_stair'))g.applyMatrix4(new T.Matrix4().makeShear?new T.Matrix4().set(1,0,0,0,0,1,-4/6.4,2,0,0,1,0,0,0,0,1):M);return[{geometry:g,material:new T.MeshStandardMaterial({color:lin(b[3]),roughness:.8})}]};
 for(const n of SHOP)FB['shop_window_'+n]=[1.6,3.4,.2,'#c98f4a'];
-for(const k of bySet.keys())assemble(k,boxOf(k.slice(2)));
-/* 移動或藏起一件家具（撞櫃子會晃、自己躲進去要看不到） */
-function nudge(id,rz,hide){const a=put3[id];if(!a||!a.at)return;const q=rz*1e3+(hide?1e6:0);if(a.q===q)return;a.q=q;mtx(a,M);if(hide)M.scale(V2.set(0,0,0));else if(rz)M.multiply(new T.Matrix4().makeRotationZ(rz));for(const o of live[a.at[0]]){o.setMatrixAt(a.at[1],M);o.instanceMatrix.needsUpdate=true}}
-/* 環境反光：一間小小的暖色房間，黃銅和大理石才有東西可以映 */
-const env=(c1,c2)=>{const s=new T.Scene(),g=new T.BoxGeometry(1,1,1),b=(c,x,y,z,w,h,d,k=1)=>{const o=new T.Mesh(g,new T.MeshBasicMaterial({color:lin(c).multiplyScalar(k),side:T.DoubleSide}));o.position.set(x,y,z);o.scale.set(w,h,d);s.add(o)};b(c1,0,0,0,20,10,20);for(const[x,z]of[[-5,-4],[5,-4],[-5,4],[5,4],[0,0]])b(c2,x,4.6,z,1.6,.2,1.6,9);b(c2,-9.7,0,0,.1,3,5,2.5);b(c2,9.7,0,3,.1,3,5,2.5);const p=new T.PMREMGenerator(R),t=p.fromScene(s,.03).texture;p.dispose();return t};
-if(R.capabilities)S.environment=env('#5a4632','#ffdca8');
+for(const n of batch.names())batch.build(n,boxOf(n));
+if(R.capabilities)S.environment=PM.roomReflection(T,R);
 /* 夜空和海 */
 const skyT=tex(1024,512,(g,w,h)=>{const a=g.createLinearGradient(0,0,0,h);a.addColorStop(0,'#04070f');a.addColorStop(.42,'#0e2036');a.addColorStop(.5,'#2a4660');a.addColorStop(.505,'#0a1a28');a.addColorStop(1,'#050c14');g.fillStyle=a;g.fillRect(0,0,w,h);for(let i=0;i<420;i++){g.fillStyle=`rgba(255,250,235,${.25+(i*37%70)/100})`;const s=i%23?1:2;g.fillRect((i*197.3)%w,(i*i*7.7)%(h*.47),s,s)}g.fillStyle='#f6efcf';g.beginPath();g.arc(300,150,9,0,TAU);g.fill()});
 const mkSky=()=>{const g=new T.Group(),dome=new T.Mesh(new T.SphereGeometry(900,32,16),new T.MeshBasicMaterial({map:skyT,side:T.BackSide,fog:false,toneMapped:false}));dome.renderOrder=-2;g.add(dome);
@@ -121,20 +113,20 @@ for(const y of[8.5,13.5])for(const[t,x,ry]of[['自助餐廳',11.5,Math.PI/2],['�
 sign('電梯維修中',1,11*C-.2,DECKY[1]+1.6,cc(11),-Math.PI/2,.9);sign('電梯維修中',2,11*C-.2,DECKY[2]+1.6,cc(11),-Math.PI/2,.9);
 /* 載入真的零件，一種好了就換一種 */
 let ship=null;const S2=new T.Scene();
-(async()=>{if(!T.GLTFLoader||!R.capabilities)return;const j=async u=>{const r=await fetch(CDN+u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw r.status;return r.json()};
-  const{ref}=await j('v/zero-passenger/version.json'),{files}=await j(`r/${ref}.json`),mg=new T.LoadingManager();
-  mg.setURLModifier(u=>{const h=CDN+ref+'/';if(!u.startsWith(h))return u;const f=files[decodeURIComponent(new URL(u).pathname).slice(ref.length+2)];return f?CDN+'o/'+f:u});
-  const at=n=>CDN+ref+'/'+SET+n,find={};for(const f in files)if(f.startsWith(SET)&&f.endsWith('.glb'))find[f.split('/').pop().slice(0,-4)]=f.slice(SET.length);
-  const tl=new T.TextureLoader(mg);tl.setCrossOrigin('anonymous');for(const k in surfM)tl.load(at('tex/'+TX[k][0]+'.jpg'),t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;surfM[k].map=t;surfM[k].color.set({carpet:'#b9a3a0',marble:'#c9bfae',crewceil:'#777b7b'}[k]||'#fff').convertSRGBToLinear();surfM[k].needsUpdate=true},undefined,()=>{});
-  const gl=new T.GLTFLoader(mg),mats={},load=n=>find[n]?new Promise((y,no)=>gl.load(at(find[n]),y,undefined,no)):Promise.reject(n);
-  const same=m=>{const k=m.name+(m.map?'':'x')+m.transparent;if(!mats[k]){mats[k]=m;m.vertexColors=true;if(m.map)m.map.anisotropy=4;if(m.name==='Lamp'||m.name==='Tube'||m.name==='Skylight')m.emissiveIntensity=1.6;if(m.name==='Brass'){m.metalness=.75}}return mats[k]};
-  const flat=o=>{const out=[];o.updateMatrixWorld(true);o.traverse(q=>{if(q.isMesh){const g=q.geometry;g.applyMatrix4(q.matrixWorld);out.push({g,m:same(q.material)})}});return out};
-  load('ocean_liner').then(g=>{ship=g.scene;ship.traverse(o=>{if(o.isMesh){o.material.vertexColors=true;if(/Lamp|Facade|Band|Pool|Tube/.test(o.material.name))o.material.emissiveIntensity=9}});S2.background=new T.Color('#050a12');const k=mkSky();k.sea.position.y=0;S2.add(k,ship,new T.HemisphereLight('#8fb0dc','#2a3a4a',.6));const mo=new T.DirectionalLight('#a9c4ea',.32);mo.position.set(200,220,140);S2.add(mo);S2.environment=S.environment;S2.traverse(o=>{if(o.material&&o.material.envMapIntensity!==undefined&&o!==k.sea)o.material.envMapIntensity=.16})}).catch(()=>{});
-  const names=[...new Set(put3.map(a=>a[0]))].filter(n=>!ONLYBOX.has(n)),jobs=names.map(n=>async()=>{const p=flat((await load(n)).scene);for(const k of bySet.keys())if(k.slice(2)===n)assemble(k,p)});
-  jobs.push(async()=>{for(const[n,want]of[['cabin_door',d=>!d.glass&&d.y>=DH],['balcony_door',d=>d.glass],['watertight_door',d=>d.y<DH]]){const s=(await load(n)).scene;doorDefs.forEach((d,i)=>{if(!want(d))return;const g=doorM[i],c=s.clone();if(d.y>=DH)c.scale.x=1.33;while(g.children.length)g.remove(g.children[0]);const h=HTS[d.y/DH|0];
+const LAMPY=/^(Lamp|Tube|Skylight)$/;
+(async()=>{if(!R.capabilities)return;
+  const store=PM.createModelStore(T,{game:'zero-passenger',folder:'styles/modern-realistic/',onMaterial:m=>{if(m.map)m.map.anisotropy=4;if(LAMPY.test(m.name))m.emissiveIntensity=1.6;if(m.name==='Brass')m.metalness=.75}});
+  await store.open();
+  for(const k in surfM)store.texture('tex/'+TX[k][0]+'.jpg').then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;surfM[k].map=t;surfM[k].color.set({carpet:'#b9a3a0',marble:'#c9bfae',crewceil:'#777b7b'}[k]||'#fff').convertSRGBToLinear();surfM[k].needsUpdate=true}).catch(()=>{});
+  const load=n=>store.load(n),same=m=>{m.vertexColors=true;return store.shared(m)};
+  load('ocean_liner').then(g=>{ship=g;ship.traverse(o=>{if(o.isMesh){o.material.vertexColors=true;if(/Lamp|Facade|Band|Pool|Tube/.test(o.material.name))o.material.emissiveIntensity=9}});S2.background=new T.Color('#050a12');const k=mkSky();k.sea.position.y=0;S2.add(k,ship,new T.HemisphereLight('#8fb0dc','#2a3a4a',.6));const mo=new T.DirectionalLight('#a9c4ea',.32);mo.position.set(200,220,140);S2.add(mo);S2.environment=S.environment;S2.traverse(o=>{if(o.material&&o.material.envMapIntensity!==undefined&&o!==k.sea)o.material.envMapIntensity=.16})}).catch(()=>{});
+  const jobs=batch.names().filter(n=>!ONLYBOX.has(n)).map(n=>async()=>batch.build(n,store.parts(await load(n))));
+  jobs.push(async()=>{for(const[n,want]of[['cabin_door',d=>!d.glass&&d.y>=DH],['balcony_door',d=>d.glass],['watertight_door',d=>d.y<DH]]){const s=await load(n);doorDefs.forEach((d,i)=>{if(!want(d))return;const g=doorM[i],c=s.clone();if(d.y>=DH)c.scale.x=1.33;while(g.children.length)g.remove(g.children[0]);const h=HTS[d.y/DH|0];
       c.traverse(o=>{if(o.isMesh){const m=o.material=same(o.material).clone();m.color.multiply(new T.Color(...g.light));if(o.name!=='body')g.leaf=o}});g.leafY=g.leaf.rotation.y;g.add(c);if(d.y>=DH)box(g,new T.MeshStandardMaterial({color:lin('#4a1d12').multiply(new T.Color(...g.light)),roughness:.6}),0,(h+2.25)/2,0,C,h-2.25,.12)})}});
-  jobs.push(async()=>{const s=(await load('emergency_phone_mid')).scene;phoneM.forEach(g=>{g.box.visible=false;const c=s.clone();c.position.y=0;const b=new T.Box3().setFromObject(c);if(b.max.y<1)c.position.y=1.5-(b.max.y+b.min.y)/2;g.add(c)})});
-  let i=0;await Promise.all(Array.from({length:6},async()=>{while(i<jobs.length){const k=jobs[i++];try{await k()}catch(e){console.warn('零件沒載到',e)}}}));window.shipReady=true})().catch(e=>console.warn('模型庫連不上，先用方塊',e));
+  jobs.push(async()=>{const s=await load('emergency_phone_mid');phoneM.forEach(g=>{g.box.visible=false;const c=s.clone();c.position.y=0;const b=new T.Box3().setFromObject(c);if(b.max.y<1)c.position.y=1.5-(b.max.y+b.min.y)/2;g.add(c)})});
+  await PM.runJobs(jobs);for(const i of batch.items)if(EXTRA.test(i.name))for(const m of i.set.meshes)m.visible=lite===0;
+  // 先熱身：四層都編譯一次、貼圖先傳上去，之後走到新的一層才不會頓
+  const was=[...decks,...inner].map(g=>[g,g.visible]);was.forEach(([g])=>g.visible=true);R.compile(S,cam);S.traverse(o=>{const m=o.material;if(m&&m.map&&m.map.image)R.initTexture(m.map)});was.forEach(([g,v])=>g.visible=v);window.shipReady=true})().catch(e=>console.warn('模型庫連不上，先用方塊',e));
 
 /* 角色 */
 const sk0=['#f0c39c','#d99e74','#a86d48','#f6d3b3'],cl=['#d8432f','#2f7f8c','#e5a93a','#f1e7d5','#6b3b74','#3c6b45','#d9738a','#33506e'],hr=['#2a1712','#5a3420','#b98a4a','#d9d3c8','#7a2a1a'];
@@ -181,13 +173,13 @@ function hiss(e,fq,len,vol){if(!ac)return;const n=ac.createBufferSource(),f=ac.c
 const KEY='zero-passenger-times';let times=[];try{times=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
 const fmt=t=>{const d=Math.floor(t*10+1e-6);return(d/600|0)+':'+String((d%600)/10|0).padStart(2,'0')+'.'+d%10};
 const ranks=()=>{for(const i of['rank','rank2'])$(i).innerHTML=times.map((t,k)=>`<li>${fmt(t)}${k?'':'　最快紀錄'}</li>`).join('')};
-let mode='menu',yaw=0,pit=0,lun=0,shakeT=0,msgT=0,walk=0,locked=false;const key={},stick={x:0,y:0};
+let mode='menu',yaw=0,pit=0,lun=0,shakeT=0,msgT=0,walk=0;
 const say=(s,t=3)=>{$('msg').textContent=s;msgT=t};
-function show(k){mode=k;for(const i of['menu','pause','end','lobby'])$(i).hidden=i!==k;$('hud').hidden=k!=='play'&&k!=='pause';$('pads').style.visibility=k==='play'?'':'hidden'}
-function lock(){try{const r=$('view').requestPointerLock&&$('view').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch{}}
-function start(){newGame();G.p.ctl=0;meI=PEOPLE;L0.dash=0;L0.stam=6;ppl.forEach(q=>{skinTo(q,false);q.o.rotation.set(0,0,0)});yaw=Math.PI/2;pit=0;for(const k in key)key[k]=0;rumble();show('play');if(!document.body.classList.contains('touch'))lock();
+function show(k){mode=k;for(const i of['menu','pause','end','lobby'])$(i).hidden=i!==k;$('hud').hidden=k!=='play'&&k!=='pause';$('pads').style.visibility=k==='play'?'':'hidden';if(input)input.enabled=k==='play';document.body.classList.toggle('playing',k==='play')}
+let input=null;const lock=()=>input.lock();
+function start(){newGame();G.p.ctl=0;meI=PEOPLE;L0.dash=0;L0.stam=6;ppl.forEach(q=>{skinTo(q,false);q.o.rotation.set(0,0,0)});yaw=Math.PI/2;pit=0;pause.resume();rumble();show('play');if(!document.body.classList.contains('touch'))lock();
   $('bst').textContent=times[0]?'最快 '+fmt(times[0]):'還沒有紀錄';say('先挑落單的下手',4)}
-function finish(){if(document.pointerLockElement)document.exitPointerLock();const w=G.over==='win',l=left();let rec=false;
+function finish(){const w=G.over==='win',l=left();let rec=false;
   if(w){rec=!times.length||G.t<times[0];times.push(G.t);times.sort((a,b)=>a-b);times=times.slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(times))}catch{}}
   $('eh').textContent=w?fmt(G.t):`跑掉 ${l} 個`;$('ep').textContent=w?(rec?'新紀錄。海妃號全船感染，直升機看了一眼就飛走了。':`全船感染。離最快紀錄還差 ${(G.t-times[0]).toFixed(1)} 秒。`):'直升機到了，活口被接走，明天你會上新聞。';
   $('es').innerHTML=`<dt>你咬的</dt><dd>${G.p.bites} 人</dd><dt>手下咬的</dt><dd>${PEOPLE-l-G.p.bites} 人</dd><dt>求救電話</dt><dd>打通 ${G.sos} 次</dd>`;
@@ -231,7 +223,7 @@ function drawMap(){const s=MS/C,D0=deckOf(me().z),oz=D0*OFF,oy=D0*DH,on=o=>deckO
   mc.fillStyle='#d6f25e';if(undead(me()))for(const n of G.n)if(n.st==='zom'&&on(n)){mc.beginPath();mc.arc(n.x*s,(n.z-oz)*s,4,0,TAU);mc.fill()}
   if(me().sniff>0){mc.fillStyle='#ff4b3a';for(const n of G.n)if(alive(n)&&on(n)&&dist(n,me())<scentR()){mc.beginPath();mc.arc(n.x*s,(n.z-oz)*s,5,0,TAU);mc.fill()}}
   mc.save();mc.translate(me().x*s,(me().z-oz)*s);mc.rotate(-me().a);mc.fillStyle='#fff';mc.beginPath();mc.moveTo(0,13);mc.lineTo(8,-8);mc.lineTo(-8,-8);mc.fill();mc.restore();
-  const c=[0,0,0,0];for(const n of G.n)if(alive(n))c[deckOf(n.z)]++;const t=c.map((v,i)=>[i,v]).reverse();$('decks').innerHTML=t.map(([i,v])=>`<li${i===D0?' class=on':''}>${DECKN[i]}<b>${undead(me())?v:''}</b></li>`).join('')}
+  const c=[0,0,0,0];for(const n of G.n)if(alive(n))c[deckOf(n.z)]++;const t=c.map((v,i)=>[i,v]).reverse();const html=t.map(([i,v])=>`<li${i===D0?' class=on':''}>${DECKN[i]}<b>${undead(me())?v:''}</b></li>`).join('');if(html!==drawMap.last)$('decks').innerHTML=drawMap.last=html}
 const scentR=()=>left()<=8?999:18;
 
 /* 看得到的層：自己這層；大街和客房層中間打通，一起畫；站在樓梯邊加上隔壁層 */
@@ -240,7 +232,7 @@ function lookDecks(p){myDeck=deckOf(p.z);byStair=-1;for(const s of stairs)if((s.
 function draw(dt,now){
   const p=me(),wild=p.ctl!==null&&undead(p);lookDecks(p);ringT-=dt;ring.visible=ringT>0;
   [...G.n,G.p].forEach((n,i)=>{const q=ppl[i],z=n.st==='zom'||(n===G.p&&!!G.caught);
-    const dk=deckOf(n.z),near=seen(dk);q.o.visible=near&&n.st!=='hide'&&n!==p&&(n!==G.p||G.mp);if(near)q.o.position.copy(P3(n));
+    const dk=deckOf(n.z),near=seen(dk);q.o.visible=near&&Math.abs(n.x-p.x)<SEE_M[lite]&&n.st!=='hide'&&n!==p&&(n!==G.p||G.mp);if(near)q.o.position.copy(P3(n));
     let da=((n.a-q.o.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;q.o.rotation.y+=da*Math.min(1,dt*10);
     if((z||n.st==='down')!==!!q.z&&(z||n.down<1.2||n.st!=='down'))skinTo(q,z||n.st==='down');
     const ph=now*(z?7:n.mv>2?13:6)+i,s=n.mv?Math.sin(ph):0,amp=n.mv>2?.75:.4;
@@ -250,22 +242,26 @@ function draw(dt,now){
       const a=z?-1.45:n.st==='flee'&&n.phone&&!n.mv?-2.2:0;q.arm[0].rotation.x=a-s*(z?.15:amp);q.arm[1].rotation.x=a*(z?.85:1)+s*(z?.15:amp)}
     q.b.rotation.z=z?Math.sin(ph*.5)*.1:0;q.head.rotation.z=z?.35*(i%2?1:-1):0;
     const sc=wild&&p.sniff>0&&alive(n)&&dist(n,p)<scentR();q.sc.visible=sc&&mode!=='menu';if(sc){q.sc.position.copy(P3(n,1.1));const k=(.8+Math.sin(now*7+i)*.12)*Math.max(1,dist(n,p)*.06);q.sc.scale.set(k,k*1.4,1)}});
-  G.spots.forEach((s,i)=>nudge(spotI[i],s.shake>0?Math.sin(now*45)*.035*s.shake/.6:0,mode==='play'&&p.st==='hide'&&Math.abs(p.x-s.X)+Math.abs(p.z-s.Z)<.1));
+  G.spots.forEach((s,i)=>batch.set(spotI[i],{tilt:s.shake>0?Math.sin(now*45)*.035*s.shake/.6:0,hidden:mode==='play'&&p.st==='hide'&&Math.abs(p.x-s.X)+Math.abs(p.z-s.Z)<.1}));
   G.doors.forEach((d,i)=>{const g=doorM[i],l=g.leaf;l.visible=!d.broken;const k=(d.closed?0:-1.5)+(g.leafY||0);l.rotation.y+=(k-l.rotation.y)*Math.min(1,dt*9)});
   G.phones.forEach((f,i)=>phoneM[i].l.visible=!f.used&&(!f.who||now%.4<.2));
   for(let i=puffs.length;i--;){const o=puffs[i];o.l-=dt;o.position.x+=o.v[0]*dt;o.position.y+=o.v[1]*dt;o.position.z+=o.v[2]*dt;o.scale.setScalar(1+(1-o.l)*2.5);if(o.l<0){S.remove(o);puffs.splice(i,1)}}
   const al=G.sos&&!calmMotion?.5+.5*Math.sin(now*3):0;{const c=[[.82,.92,1],[1,.88,.7],[1,.88,.72],[.62,.75,1]][myDeck];hemi.color.setRGB(c[0]+.1*al,c[1]-.35*al,c[2]-.4*al)}
 }
 const sub=dt=>{for(let t=dt;t>1e-4;t-=.04)step(Math.min(t,.04))};
-let last=0,eye=1.58,wasHid=false,net=null;
-function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=Math.min(.12,now-last||0);last=now;
+/* 太卡就自動換輕一點的畫面：0 完整，1 解析度降一級、少畫裝飾，2 再降、遠的人不畫 */
+let lite=0;const RATIO=[1.75,1.25,.85],SEE_M=[99,45,28],EXTRA=/^(dropped_luggage|pipe_rack|chandelier|fire_box|lamp_post|column)$/;
+const quality=PM.createQuality({storageKey:'zero-passenger-quality',apply(v){lite=v;R.setPixelRatio(Math.min(devicePixelRatio,RATIO[v]));for(const i of batch.items)if(EXTRA.test(i.name))for(const m of i.set.meshes)m.visible=v===0}});
+const pause=PM.createPause({audio:()=>ac,whenHidden:()=>!net,onChange:p=>{if(p&&mode==='play')show('pause')}}),clock=PM.createClock(.12);
+let eye=1.58,wasHid=false,net=null;
+function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=clock.tick(ms);
   const w=innerWidth,h=innerHeight;if(R.w!==w||R.h!==h){R.w=w;R.h=h;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?84:74;cam.updateProjectionMatrix()}
   const p=me();if(mode!=='menu'&&cam.view&&cam.view.enabled)cam.clearViewOffset();
   const live=mode==='play'||(net&&net.on&&mode==='pause');
+  if(mode==='play')quality.tick(ms);
   if(live){
-    if(key.ArrowLeft)yaw+=2.4*dt;if(key.ArrowRight)yaw-=2.4*dt;
-    let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)-stick.y,s=(key.KeyD?1:0)-(key.KeyA?1:0)+stick.x;const l=mode==='pause'?0:Math.hypot(f,s);if(l>1){f/=l;s/=l}else if(!l)f=s=0;
-    p.a=yaw;const sn=Math.sin(yaw),cs=Math.cos(yaw),dead=undead(p),run=dead&&!G.mp||key.ShiftLeft||key.ShiftRight||(document.body.classList.contains('touch')&&l>.92);
+    const{x:s,y:f,amount:l}=input.move;
+    p.a=yaw;const sn=Math.sin(yaw),cs=Math.cos(yaw),dead=undead(p),run=dead&&!G.mp||input.held('ShiftLeft')||input.held('ShiftRight')||(document.body.classList.contains('touch')&&l>.92);
     moveLocal(p,dt,sn*f-cs*s,cs*f+sn*s,run,L0);if(net)netTick(dt);else sub(dt);walk+=l>.1&&p.mv?dt*(p.mv>2.5?10:6):0;events();draw(dt,now);
     lun=Math.max(0,lun-dt*3.2);shakeT=Math.max(0,shakeT-dt);msgT-=dt;if(msgT<0)$('msg').textContent='';
     const hid=p.st==='hide',dn=p.st==='down',sp=hid&&G.spots.find(q=>Math.abs(p.x-q.X)+Math.abs(p.z-q.Z)<.1);
@@ -288,37 +284,30 @@ function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=Math.min(.1
   const sea=mode==='menu'&&ship;for(const q of[sky.sea,sea&&S2.children[0].sea])if(q)q.material.normalMap.offset.set(now*.02,now*.013);R.render(sea?S2:S,cam)}
 
 /* 操作 */
-const V=$('view');let dragM=null;
-const look=(x,y,k)=>{yaw-=x*k;pit=Math.max(-1.2,Math.min(1.2,pit-y*k))};
+const V=$('view');
+const look=(x,y)=>{yaw-=x;pit=Math.max(-1.2,Math.min(1.2,pit-y))};
 const doBite=()=>{if(mode!=='play'||G.over)return;const p=me();if(p.st==='down')return;
   if(undead(p)){if(p.cd>0)return;lun=1;if(!aim(p)&&p.slow<=0)L0.dash=POUNCE.time;if(net&&!net.host){p.cd=aim(p)?.5:POUNCE.miss;net.act('b')}else bite(p)}
   else{lun=.6;if(net&&!net.host)net.act('b');else use(p)}};
 const sniff=()=>{if(mode==='play')net&&!net.host?net.act('e'):skill(me())},order=()=>{if(mode==='play'&&undead(me()))net&&!net.host?net.act('q'):command(me())};
-addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP'){if(mode==='play'){if(document.pointerLockElement)document.exitPointerLock();show('pause')}return}
-  if(mode!=='play')return;key[e.code]=1;if(e.code==='KeyE'&&!e.repeat)sniff();if(e.code==='KeyQ'&&!e.repeat)order();if(e.code==='Space'&&!e.repeat)doBite();if(/Arrow|Space/.test(e.code))e.preventDefault()});
-addEventListener('keyup',e=>key[e.code]=0);
-addEventListener('blur',()=>{for(const k in key)key[k]=0});
-document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===V;if(locked&&!on&&mode==='play')show('pause');locked=on});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!net)show('pause')});
+const pauseGame=()=>{if(mode!=='play')return;if(net)show('pause');else pause.add('menu')};
+addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP'){pauseGame();return}
+  if(mode!=='play'||e.repeat)return;if(e.code==='KeyE')sniff();if(e.code==='KeyQ')order();if(e.code==='Space')doBite()});
 V.addEventListener('contextmenu',e=>e.preventDefault());
-V.addEventListener('mousedown',e=>{if(mode!=='play'||document.body.classList.contains('touch'))return;if(e.button===2){sniff();return}if(!locked){lock();dragM=1;if(net)return}doBite()});
-addEventListener('mouseup',()=>dragM=null);
-addEventListener('mousemove',e=>{if(mode==='play'&&(locked||dragM))look(e.movementX,e.movementY,.0023)});
-const tp={};
+V.addEventListener('mousedown',e=>{if(mode!=='play'||document.body.classList.contains('touch'))return;if(e.button===2){sniff();return}if(net&&!input.isLocked)return;doBite()});
 const touchMode=()=>{if(!document.body.classList.contains('touch')){document.body.classList.add('touch');$('keys').innerHTML='<dt>左半邊</dt><dd>拖曳走動</dd><dt>右半邊</dt><dd>拖曳轉頭</dd><dt>咬</dt><dd>咬人、翻床底、開衣櫃、撞門</dd><dt>聞</dt><dd>隔牆看到附近的活人</dd><dt>守</dt><dd>叫最近 4 隻手下去你看的地方守</dd>'}};
 if(matchMedia('(pointer:coarse)').matches)touchMode();
-V.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touchMode();if(mode!=='play')return;const l=e.clientX<innerWidth/2;tp[e.pointerId]={l,x:e.clientX,y:e.clientY};if(l){const s=$('stick');s.hidden=false;s.style.left=e.clientX+'px';s.style.top=e.clientY+'px'}});
-addEventListener('pointermove',e=>{const t=tp[e.pointerId];if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;
-  if(t.l){const d=Math.max(48,Math.hypot(dx,dy));stick.x=dx/d;stick.y=dy/d;$('stick').firstChild.style.transform=`translate(${stick.x*34}px,${stick.y*34}px)`}else{look(dx,dy,.0065);t.x=e.clientX;t.y=e.clientY}});
-const up=e=>{const t=tp[e.pointerId];if(t&&t.l){stick.x=stick.y=0;$('stick').hidden=true;$('stick').firstChild.style.transform=''}delete tp[e.pointerId]};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+/* 搖桿、轉頭、滑鼠鎖定、鍵盤 */
+input=PM.createInput(V,{leftFrac:.5,touchLook:.0065,mouseLook:.0023,onLook:look,onUnlock:pauseGame,onTouch:touchMode});input.enabled=false;
+PM.guardTouch([$('pb'),$('pq'),$('psn')],{during:'playing'});
 $('pb').addEventListener('pointerdown',doBite);$('pq').addEventListener('pointerdown',order);$('psn').addEventListener('pointerdown',sniff);
-$('go').onclick=start;$('re1').onclick=start;$('re2').onclick=()=>net?show('lobby'):start();$('qt').onclick=$('lv').onclick=()=>quit('');$('res').onclick=()=>{show('play');if(!document.body.classList.contains('touch'))lock()};
+$('go').onclick=start;$('re1').onclick=start;$('re2').onclick=()=>net?show('lobby'):start();$('qt').onclick=$('lv').onclick=()=>quit('');$('res').onclick=()=>{pause.resume();show('play');if(!document.body.classList.contains('touch'))lock()};
 
 /* ---------- 連線：房主算，其他人送位置與動作 ---------- */
 const HOME='https://zero-passenger.sunososobro.workers.dev/',ONLINE=!/claude/.test(location.hostname)&&/^http/.test(location.protocol);
 const ST=['calm','flee','hide','down','zom','zero'],NC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',SNAP=1/12;
 const lm=t=>$('lm').textContent=t||'',clean=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,10)||'乘客';
-function quit(why){const n=net;net=null;if(n){n.ws.onclose=null;try{n.ws.close()}catch{}}if(document.pointerLockElement)document.exitPointerLock();
+function quit(why){const n=net;net=null;if(n){n.ws.onclose=null;try{n.ws.close()}catch{}}
   $('qt').hidden=true;$('re1').hidden=false;$('re2').textContent='再來一次';$('slit').style.display='none';newGame();ppl.forEach(q=>skinTo(q,false));meI=PEOPLE;room0();show('lobby');lm(why)}
 function room0(){$('lin').hidden=!!net;$('lrm').hidden=!net;if(!net)return;$('code').textContent=net.code;
   const ids=Object.keys(net.names);$('pls').textContent='';for(const i of ids){const li=document.createElement('li');li.textContent=net.names[i]+(+i===net.hostId?'（房主）':'')+(+i===net.id?'（你）':'');$('pls').append(li)}
@@ -349,7 +338,7 @@ function take(v,id){leave(v);v.ctl=id;v.path=null;v.order=v.dig=null;v.mv=0;v.ep
 function hostStart(){const n=net,ids=Object.keys(n.names).map(Number);newGame(true);n.ps={};const z=pick(ids);G.p.ctl=z;n.ps[z]=PEOPLE;
   const c=G.n.filter(q=>!q.crew).sort(()=>Math.random()-.5);ids.forEach((id,i)=>{if(id!==z)take(c[i],id)});
   n.on=true;n.ts=0;n.evq=[];n.all({t:'g'});lobbyOut();hostSnap();enter(n.ps[n.id])}
-function enter(i){meI=i;L0.dash=0;L0.stam=6;yaw=me().a;pit=0;eye=1.58;ringT=0;for(const k in key)key[k]=0;ppl.forEach(q=>{q.o.rotation.set(0,0,0);skinTo(q,false)});rumble();show('play');$('bst').textContent='房間 '+net.code;
+function enter(i){meI=i;L0.dash=0;L0.stam=6;yaw=me().a;pit=0;eye=1.58;ringT=0;pause.resume();ppl.forEach(q=>{q.o.rotation.set(0,0,0);skinTo(q,false)});rumble();show('play');$('bst').textContent='房間 '+net.code;
   if(!document.body.classList.contains('touch'))lock();say(me()===G.p?'你是零號病人。先裝正常人，挑落單的咬':undead(me())?'你是殭屍，去咬人':'你是乘客。有一個人不對勁，撐到直升機來',6)}
 function hostSnap(){const n=net,R=Math.round,A=[];for(const p of[...G.n,G.p])A.push(R(p.x*50),R(p.z*50),R((p.a%TAU+TAU)%TAU*40),ST.indexOf(p.st)+8*(p.mv>2.4?2:p.mv?1:0)+(p.phone?32:0)+(p.knows?64:0));
   const c={};for(const id in n.ps){const p=actor(n.ps[id]);c[id]=[n.ps[id],p.ep,...[p.cd,p.slow,p.scd,p.sniff,p.bcd,p.ocd,p.dial].map(v=>R(Math.max(0,v||0)*10)),p.bites]}
@@ -376,7 +365,7 @@ function guestStep(dt){const n=net,p=me();G.t+=dt;for(const q of[...G.n,G.p]){if
   for(const s of G.spots)s.shake=Math.max(0,s.shake-dt);for(const k of['cd','slow','scd','sniff','bcd','ocd'])p[k]-=dt;
   n.ti+=dt;if(n.ti>1/15&&n.ws.readyState===1){n.ti=0;n.ws.send(JSON.stringify({t:'i',e:n.ep,x:+p.x.toFixed(2),z:+p.z.toFixed(2),a:+(yaw%TAU).toFixed(3),m:+p.mv.toFixed(1)}))}}
 function netTick(dt){net.last=performance.now();net.host?hostStep(dt):guestStep(dt)}
-function netEnd(d){if(document.pointerLockElement)document.exitPointerLock();$('slit').style.display='none';
+function netEnd(d){$('slit').style.display='none';
   $('eh').textContent=d.w?'全船感染':`${d.l} 人獲救`;$('ep').textContent=d.w?`殭屍贏了，花了 ${fmt(d.T)}。`:'直升機到了，活人贏了。';$('es').textContent='';$('rank2').textContent='';
   for(const r of d.rows){const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=r.n;b.textContent=(r.z?'零號病人':r.ok?'活到最後':r.T===null?'殭屍':`撐了 ${fmt(r.T)}`)+(r.b?`，咬了 ${r.b} 個`:'');$('es').append(a,b)}
   $('cp').onclick=()=>navigator.clipboard.writeText(`零號乘客：${$('eh').textContent}\n`+d.rows.map(r=>`${r.n}　${r.z?'零號病人':r.ok?'活到最後':r.T===null?'殭屍':'撐了 '+fmt(r.T)}　咬 ${r.b}`).join('\n')).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製');$('cp').textContent='複製成績';show('end')}

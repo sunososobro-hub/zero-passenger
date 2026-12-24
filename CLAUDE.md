@@ -10,4 +10,6 @@
 - 船有四層（`DECKN`），全放在同一張格子圖：第 d 層從第 `d*DH` 列起。兩點距離用 `dist`／`far`，不要自己算 hypot；畫面位置用 `P3`。
 - 走樓梯不跳位置：`portal` 把樓梯頂那格接到上一層同一個位置，`heightAt` 給高度。樓梯兩側和背面要是實心，不然會從旁邊被傳走。
 - 船和家具的模型在 meshmoor，版本看它的 `games/zero-passenger/version.json`；`game.js` 的 `KIT` 是「地圖上的東西 → 零件」對照表，`FB` 是抓不到模型時的方塊。
+- 操作、暫停、自動畫質、載模型（R2）、批次繪圖、室內燈光都用 partmoor 的零件，開頁時線上載入；要改去 partmoor 改，不要在這裡重寫。`index.html` 裡的 `loadPartmoor` 是複製品，`pin` 是讀不到版本檔時用的那一版。
+- 模型用檔名找（`store.load('round_table')`），不寫資料夾，meshmoor 搬家不會壞。
 - 燈光開場時逐格算好乘進零件（`lit`），不要加即時燈，手機會跑不動。

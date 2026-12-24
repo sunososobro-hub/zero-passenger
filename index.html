@@ -41,8 +41,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .touch #pads{display:flex}
 #pads button{border-radius:50%;width:92px;height:92px;padding:0;font-size:24px;font-weight:900;touch-action:none}
 #pads #psn,#pads #pq{width:68px;height:68px;font-size:18px;background:#fff3e2;color:#1c0710}
-#stick{position:fixed;width:110px;height:110px;margin:-55px;border:2px solid #fff8;border-radius:50%;pointer-events:none}
-#stick i{position:absolute;left:33px;top:33px;width:40px;height:40px;border-radius:50%;background:#fffa}
 </style>
 <canvas id="view" aria-label="遊戲畫面"></canvas>
 <div id="hud" hidden>
@@ -55,7 +53,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="cross"></div><div id="tip"></div><div id="msg" role="status"></div>
   <ul id="decks"></ul><canvas id="map"></canvas><div id="bar" hidden><i></i></div><div id="sn"></div>
 </div>
-<div id="stick" hidden><i></i></div>
 <div id="pads"><button id="pq">守</button><button id="psn">聞</button><button id="pb">咬</button></div>
 <style>
 .pane{position:fixed;inset:0;overflow:auto;display:flex;align-items:safe center;padding:28px max(6vw,20px);background:linear-gradient(90deg,#3a0817f2 0,#3a0817c4 36%,#3a081700 66%)}
@@ -97,9 +94,51 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <section class="pane" id="end" hidden><div><h1 id="eh"></h1><p id="ep"></p><dl id="es"></dl><nav><button id="re2">再來一次</button><button class="alt" id="cp">複製成績</button></nav><ol id="rank2"></ol></div></section>
 
 <script src="sim.js"></script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="game.js"></script>
+<script>
+/* partmoor/loader.js 的複製品，不要在這裡改 */
+/* For games that want new versions without a new deploy. Copy this file into the game. It asks this repository which version the game
+ * should use, then loads the parts from the CDN, so moving a game to a newer version is a change in versions.json here.
+ *
+ *   const P = await loadPartmoor('my-game', { parts: ['input', 'quality'], pin: '<40-character commit>', local: './partmoor/' });
+ *
+ * Order: versions.json (the game's own line, else "default") -> pin -> local folder. All parts always come from the same version.
+ * Rejects only if every one of them fails. */
+async function loadPartmoor(game, opts = {}) {
+  const repo = 'sunososobro-hub/partmoor', sha = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
+  const o = { parts: ['input', 'pause', 'quality', 'stats'], pin: null, local: null, timeoutMs: 2500,
+    versions: `https://raw.githubusercontent.com/${repo}/main/versions.json`, cdn: `https://cdn.jsdelivr.net/gh/${repo}@`, ...opts };
+  const script = src => new Promise((ok, bad) => {
+    const s = document.createElement('script');
+    const end = e => { clearTimeout(timer); s.onload = s.onerror = null; s.remove(); e ? bad(e) : ok(); };
+    const timer = setTimeout(() => end(new Error('timeout: ' + src)), o.timeoutMs * 2);
+    s.onload = () => end(); s.onerror = () => end(new Error('failed: ' + src)); s.src = src; document.head.append(s);
+  });
+  let wanted = null;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), o.timeoutMs);
+  try { const r = await fetch(o.versions, { signal: stop.signal }); if (r.ok) { const v = await r.json(); wanted = Object.hasOwn(v, game) ? v[game] : v.default; } } catch { /* use the pin */ }
+  clearTimeout(timer);
+  const from = [...new Set([wanted, o.pin].filter(sha))].map(v => o.cdn + v + '/dist/');
+  if (o.local) from.push(o.local);
+  let last = new Error('partmoor: no version to load');
+  for (const dir of from) {
+    delete globalThis.Partmoor;   // never mix parts of two versions
+    try {
+      await Promise.all(o.parts.map(p => script(`${dir}${p}.js`)));
+      const P = globalThis.Partmoor;
+      if (!P || !o.parts.every(p => P.parts[p])) throw new Error('incomplete: ' + dir);
+      return P;
+    } catch (e) { last = e; console.warn('partmoor:', e.message); }
+  }
+  throw last;
+}
+</script>
+<script>
+/* 共用零件：用哪一版由 partmoor 的 versions.json 決定，讀不到就用 pin 這一版 */
+loadPartmoor('zero-passenger',{pin:'a21bb1bac3fb6a4b4e97357a75a339cbb0c554a3',parts:['input','buttons','pause','quality','models','batch','indoor']})
+  .then(()=>{const s=document.createElement('script');s.src='game.js';document.body.append(s)})
+  .catch(()=>{const p=document.createElement('p');p.style.cssText='font-weight:900;color:#ffb3a7';p.textContent='載入失敗，可能是網路斷了，重新整理再試。';document.querySelector('#menu h1').after(p)});
+</script>
 </body>
 </html>
