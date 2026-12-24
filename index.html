@@ -30,7 +30,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cross.hot{width:30px;height:30px;margin:-15px;border-color:var(--bile);border-width:3px;opacity:1}
 #tip{position:absolute;left:0;right:0;top:calc(50% + 28px);text-align:center;font-weight:700}
 #msg{position:absolute;left:16px;right:16px;top:100px;text-align:center;font-size:20px;font-weight:900}
-#map{position:absolute;left:14px;bottom:14px;width:210px;height:88px;background:#1c0710b0;border-radius:4px}
+#map{position:absolute;left:14px;bottom:14px;width:210px;height:86px;background:#1c0710b0;border-radius:4px}
+#decks{position:absolute;left:14px;bottom:110px;margin:0;padding:0;list-style:none;font-size:14px;font-weight:700}#decks{background:#1c071099;border-radius:4px}#decks li{display:flex;justify-content:space-between;gap:14px;min-width:92px;padding:1px 8px;border-left:3px solid #fff4;opacity:.75}#decks li.on{border-color:var(--bile);opacity:1;background:#1c0710b0}
+.touch #decks{bottom:auto;top:206px;font-size:12px}
 #sn{position:absolute;right:18px;bottom:18px;font-size:15px;font-weight:700}
 #fogx{position:absolute;inset:0;background:#fff;opacity:0}
 #red{position:absolute;inset:0;box-shadow:inset 0 0 140px 30px #7d0b1f;opacity:0}
@@ -48,15 +50,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="top">
     <div><b id="tm">0:00.0</b><small id="bst"></small></div>
     <div><b id="cnt">1</b><small id="cov">偽裝中，沒人發現你</small></div>
-    <div><b id="heli">5:00</b><small>直升機抵達</small></div>
+    <div><b id="heli">7:00</b><small>直升機抵達</small></div>
   </div>
   <div id="cross"></div><div id="tip"></div><div id="msg" role="status"></div>
-  <canvas id="map"></canvas><div id="bar" hidden><i></i></div><div id="sn"></div>
+  <ul id="decks"></ul><canvas id="map"></canvas><div id="bar" hidden><i></i></div><div id="sn"></div>
 </div>
 <div id="stick" hidden><i></i></div>
 <div id="pads"><button id="pq">守</button><button id="psn">聞</button><button id="pb">咬</button></div>
 <style>
-.pane{position:fixed;inset:0;overflow:auto;display:flex;align-items:safe center;padding:28px max(6vw,20px);background:linear-gradient(90deg,#3a0817f2 0,#3a0817c4 45%,#3a081722 100%)}
+.pane{position:fixed;inset:0;overflow:auto;display:flex;align-items:safe center;padding:28px max(6vw,20px);background:linear-gradient(90deg,#3a0817f2 0,#3a0817c4 36%,#3a081700 66%)}
 .pane>div{max-width:470px}
 .pane h1{font:900 clamp(46px,9vw,84px)/1.02 "Noto Serif TC",serif;margin:0 0 14px}
 .pane p{margin:0 0 16px;font-size:17px}
@@ -68,9 +70,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style>
 <section class="pane" id="menu"><div>
   <h1>零號乘客</h1>
-  <p>海妃號，離岸第三夜。你吃了不該吃的生蠔，現在很餓。船上還有 50 個人，直升機 5 分鐘後到。最快把整船感染完。</p>
+  <p>海妃號，離岸第三夜。你吃了不該吃的生蠔，現在很餓。船上還有 50 個人，直升機 7 分鐘後到。船有四層，最快整船感染完。</p>
   <dl id="keys"><dt>WASD</dt><dd>走動，滑鼠轉頭</dd><dt>左鍵</dt><dd>撲咬、翻床底、開衣櫃、撞門</dd><dt>E</dt><dd>聞，隔牆看到附近的活人</dd><dt>Q</dt><dd>叫最近 4 隻手下去你看的地方守</dd><dt>Esc</dt><dd>暫停</dd></dl>
-  <p>你跑得比人慢，別直線追。趁沒人看到偷咬，或叫手下先去堵。客房的人會翻陽台隔板逃到隔壁，殭屍不會翻。有人跑去打求救電話的話先咬他，電話打通直升機會早 40 秒到。</p>
+  <p>你跑得比人慢，別直線追。趁沒人看到偷咬，或叫手下先去堵。船頭船尾的樓梯通每一層，大街中間有大樓梯上客房層；左下角看得到每層還剩幾個活人。客房的人會翻陽台隔板逃到隔壁，殭屍不會翻。有人跑去打求救電話的話先咬他，電話打通直升機會早 40 秒到。</p>
   <nav><button id="go">單人挑戰</button><button class="alt" id="onl">多人連線</button></nav>
   <ol id="rank"></ol>
 </div></section>
@@ -97,6 +99,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <script src="sim.js"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
