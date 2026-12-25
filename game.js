@@ -304,18 +304,32 @@ function hiss(e,fq,len,vol){if(!ac)return;const n=ac.createBufferSource(),f=ac.c
 const KEY='zero-passenger-times';let times=[];try{times=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
 const fmt=t=>{const d=Math.floor(t*10+1e-6);return(d/600|0)+':'+String((d%600)/10|0).padStart(2,'0')+'.'+d%10};
 const ranks=()=>{for(const i of['rank','rank2'])$(i).innerHTML=times.map((t,k)=>`<li>${fmt(t)}${k?'':'　最快紀錄'}</li>`).join('')};
+/* 單人排行榜：開局先跟伺服器領號碼，贏了才交。連不上就當沒有榜，遊戲照玩 */
+const PID='zero-passenger-id',NAME='zero-passenger-name';let run=null,board=null;
+const api=(p,b)=>fetch('/api/'+p,b?{method:'POST',body:JSON.stringify(b),signal:AbortSignal.timeout(8000)}:{signal:AbortSignal.timeout(8000)}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);return d});
+const pid=()=>{let v='';try{v=localStorage.getItem(PID)||''}catch{}if(!/^[0-9a-f]{32}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(PID,v)}catch{}}return v};
+function drawBoard(d,me){board=d;for(const[box,list,note]of[['bd','bdl','bdn'],['bd2','bdl2','bdn2']]){$(box).hidden=false;$(list).textContent='';
+    d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name,fmt(r.ms/1000)]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
+    $(note).textContent=!d.total?'還沒有人上榜，第一名空著。':`共 ${d.total} 人上榜`}}
+const loadBoard=()=>ONLINE&&api('top').then(d=>drawBoard(d)).catch(()=>{});
+function askName(won){$('sub').hidden=!(won&&ONLINE&&run);$('sm').textContent='';$('sb').disabled=false;$('bd2').hidden=!board;if(board)drawBoard(board);if(!won){loadBoard();return}try{$('sn2').value=localStorage.getItem(NAME)||''}catch{}}
+async function sendScore(e){e.preventDefault();const name=clean($('sn2').value,'');if(!name){$('sm').textContent='先打個名字';return}
+  const s=run;if(!s)return;$('sb').disabled=true;$('sm').textContent='送出中';try{localStorage.setItem(NAME,name)}catch{}$('nm').value=name;
+  try{const id=await s.id;if(!id)throw new Error('run');const d=await api('score',{id,pid:pid(),name,ms:Math.round(s.t*1000),bites:s.bites});if(run!==s)return;run=null;$('sub').hidden=true;drawBoard(d,d.rank);
+    $('sm').textContent=d.ms<Math.round(s.t*1000)?`你的最佳還是 ${fmt(d.ms/1000)}，第 ${d.rank} 名`:`你排第 ${d.rank} 名`}
+  catch(x){if(run!==s)return;$('sb').disabled=false;$('sm').textContent=x.message==='run'?'這局沒辦法上榜，開局時沒連上伺服器':x.message==='bad'?'這個成績榜上不收':'沒送出去，再按一次'}}
 let mode='menu',yaw=0,pit=0,lun=0,shakeT=0,msgT=0,walk=0;
 const say=(s,t=3)=>{$('msg').textContent=s;msgT=t};
 function show(k){mode=k;for(const i of['menu','pause','end','lobby'])$(i).hidden=i!==k;$('hud').hidden=k!=='play'&&k!=='pause';$('pads').style.visibility=k==='play'?'':'hidden';if(input)input.enabled=k==='play';document.body.classList.toggle('playing',k==='play')}
 let input=null;const lock=()=>input.lock();
-function start(){peek=null;newGame();G.p.ctl=0;meI=PEOPLE;L0.dash=0;L0.stam=6;ppl.forEach(q=>{skinTo(q,false);q.o.rotation.set(0,0,0)});yaw=Math.PI/2;pit=0;pause.resume();rumble();show('play');if(!document.body.classList.contains('touch'))lock();
+function start(){peek=null;newGame();run=ONLINE?{id:api('run',{}).then(d=>d.id).catch(()=>null)}:null;G.p.ctl=0;meI=PEOPLE;L0.dash=0;L0.stam=6;ppl.forEach(q=>{skinTo(q,false);q.o.rotation.set(0,0,0)});yaw=Math.PI/2;pit=0;pause.resume();rumble();show('play');if(!document.body.classList.contains('touch'))lock();
   $('bst').textContent=times[0]?'最快 '+fmt(times[0]):'還沒有紀錄';say('先挑落單的下手',4)}
 function finish(){const w=G.over==='win',l=left();let rec=false;
   if(w){rec=!times.length||G.t<times[0];times.push(G.t);times.sort((a,b)=>a-b);times=times.slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(times))}catch{}}
   $('eh').textContent=w?fmt(G.t):`跑掉 ${l} 個`;$('ep').textContent=w?(rec?'新紀錄。海妃號全船感染，直升機看了一眼就飛走了。':`全船感染。離最快紀錄還差 ${(G.t-times[0]).toFixed(1)} 秒。`):'直升機到了，活口被接走，明天你會上新聞。';
   $('es').innerHTML=`<dt>你咬的</dt><dd>${G.p.bites} 人</dd><dt>手下咬的</dt><dd>${PEOPLE-l-G.p.bites} 人</dd><dt>求救電話</dt><dd>打通 ${G.sos} 次</dd>`;
   $('cp').textContent='複製成績';$('cp').onclick=()=>{const s=w?`《壞生蠔》我花 ${fmt(G.t)} 感染整艘船，親口咬了 ${G.p.bites} 個。`:`《壞生蠔》我讓 ${l} 個人跑了，丟臉。`;navigator.clipboard.writeText(s).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製')};
-  ranks();show('end')}
+  if(run){run.t=G.t;run.bites=G.p.bites}askName(w);ranks();show('end')}
 const pname=i=>net&&net.names[i]||'';
 function events(){const my=me().ctl,dead=undead(me());for(const e of G.ev){if(e.to!==undefined&&e.to!==my)continue;
   if(e.k==='bite'&&G.mp){if(e.v===my){$('red').style.opacity=1;shakeT=.5;say('你被咬了',2)}else if(e.v!==null&&e.v!==undefined)say(`${pname(e.v)} 被咬了`)}
@@ -441,7 +455,7 @@ $('go').onclick=start;$('re1').onclick=start;$('re2').onclick=()=>net?show('lobb
 /* ---------- 連線：房主算，其他人送位置與動作 ---------- */
 const HOME='https://bad-oyster.sunososobro.workers.dev/',ONLINE=!/claude/.test(location.hostname)&&/^http/.test(location.protocol);
 const ST=['calm','flee','hide','down','zom','zero'],NC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',SNAP=1/12;
-const lm=t=>$('lm').textContent=t||'',clean=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,10)||'乘客';
+const lm=t=>$('lm').textContent=t||'',clean=(t,none='乘客')=>String(t||'').replace(/\s+/g,' ').trim().slice(0,10)||none;
 function quit(why){const n=net;net=null;if(n){n.ws.onclose=null;try{n.ws.close()}catch{}}
   $('qt').hidden=true;$('re1').hidden=false;$('re2').textContent='再來一次';$('slit').style.display='none';newGame();ppl.forEach(q=>skinTo(q,false));meI=PEOPLE;room0();show('lobby');lm(why)}
 function room0(){$('lin').hidden=!!net;$('lrm').hidden=!net;if(!net)return;$('code').textContent=net.code;
@@ -500,7 +514,7 @@ function guestStep(dt){const n=net,p=me();G.t+=dt;for(const q of[...G.n,G.p]){if
   for(const s of G.spots){s.shake=Math.max(0,s.shake-dt);if(s.flip>=0&&(s.flip+=dt)>=FLIP.end)s.flip=-1}for(const k of['busy','cd','slow','scd','sniff','bcd','ocd'])p[k]-=dt;
   n.ti+=dt;if(n.ti>1/15&&n.ws.readyState===1){n.ti=0;n.ws.send(JSON.stringify({t:'i',e:n.ep,x:+p.x.toFixed(2),z:+p.z.toFixed(2),a:+(yaw%TAU).toFixed(3),m:+p.mv.toFixed(1)}))}}
 function netTick(dt){net.last=performance.now();net.host?hostStep(dt):guestStep(dt)}
-function netEnd(d){$('slit').style.display='none';
+function netEnd(d){$('slit').style.display='none';$('sub').hidden=$('bd2').hidden=true;$('sm').textContent='';
   $('eh').textContent=d.w?'全船感染':`${d.l} 人獲救`;$('ep').textContent=d.w?`殭屍贏了，花了 ${fmt(d.T)}。`:'直升機到了，活人贏了。';$('es').textContent='';$('rank2').textContent='';
   for(const r of d.rows){const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=r.n;b.textContent=(r.z?'零號病人':r.ok?'活到最後':r.T===null?'殭屍':`撐了 ${fmt(r.T)}`)+(r.b?`，咬了 ${r.b} 個`:'');$('es').append(a,b)}
   $('cp').onclick=()=>navigator.clipboard.writeText(`《壞生蠔》${$('eh').textContent}\n`+d.rows.map(r=>`${r.n}　${r.z?'零號病人':r.ok?'活到最後':r.T===null?'殭屍':'撐了 '+fmt(r.T)}　咬 ${r.b}`).join('\n')).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製');$('cp').textContent='複製成績';show('end')}
@@ -510,6 +524,6 @@ try{$('nm').value=localStorage.getItem('zero-passenger-name')||''}catch{}
 if(ONLINE)$('onl').onclick=()=>{room0();show('lobby');lm('')};else{const a=document.createElement('p');a.innerHTML=`連線版在這裡：<a href="${HOME}" style="color:var(--bile)">${HOME.slice(8,-1)}</a>`;$('onl').replaceWith(a)}
 $('mk').onclick=()=>connect(mkCode(),true);$('jn').onclick=()=>{const c=$('rc').value.trim().toUpperCase();/^[A-Z2-9]{4}$/.test(c)?connect(c,false):lm('房號是 4 碼英數字')};
 $('bk').onclick=()=>show('menu');$('st').onclick=hostStart;$('cl').onclick=()=>navigator.clipboard.writeText(location.origin+'/?room='+net.code).then(()=>lm('連結已複製'),()=>lm('複製失敗，直接報房號 '+net.code));
-newGame();ranks();show('menu');requestAnimationFrame(frame);
+newGame();ranks();show('menu');requestAnimationFrame(frame);$('sub').onsubmit=sendScore;loadBoard();
 {const c=new URLSearchParams(location.search).get('room');if(ONLINE&&c&&/^[A-Z2-9]{4}$/i.test(c)){room0();show('lobby');$('rc').value=c.toUpperCase();lm('填好名字按「加入」')}}
 }

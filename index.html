@@ -64,6 +64,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .pane dt{font-weight:900;color:var(--bile)}.pane dd{margin:0}
 .pane nav{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
 .pane ol{margin:0;padding-left:1.4em;font-variant-numeric:tabular-nums}
+.board{margin-top:20px;max-width:340px;padding:16px 18px;background:#1c0710c4;border-radius:4px}
+.board h2{margin:0 0 10px;font:900 22px/1.2 "Noto Serif TC",serif}
+.board ol{padding:0;list-style:none}
+.board li{display:grid;grid-template-columns:2em 1fr auto;gap:8px;padding:3px 6px;border-radius:3px}
+.board li span:first-child{color:var(--bile);font-weight:900}.board li span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li.me{background:var(--bile);color:#1c1a05;font-weight:900}.board li.me span:first-child{color:inherit}
+.board p{margin:10px 0 0;font-size:15px}
+#sub{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 18px}#sub[hidden]{display:none}
+#sub label{display:block;font-weight:700;margin:0 0 6px;width:100%}
+#sub input{flex:1 1 150px;min-width:0;max-width:220px;min-height:48px;font:700 18px "Noto Sans TC",sans-serif;padding:0 14px;border:0;border-radius:4px;background:#fff3e2;color:#1c0710}
+@media(min-width:1000px){#menu,#end{gap:40px}.board{margin:0 0 0 auto;width:320px;flex:none}}
+@media(max-width:999px){#menu,#end{display:block}}
 @media(max-width:600px){.pane{background:#3a0817d9}#top b{font-size:25px}#top{padding:10px 12px}}
 </style>
 <section class="pane" id="menu"><div>
@@ -73,7 +85,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <p>你跑得比人慢，別直線追。趁沒人看到偷咬，或叫手下先去堵。船頭船尾的樓梯通每一層，大街中間有大樓梯上客房層；左下角看得到每層還剩幾個活人。客房的人會翻陽台隔板逃到隔壁，殭屍不會翻。有人跑去打求救電話的話先咬他，電話打通直升機會早 40 秒到。</p>
   <nav><button id="go">單人挑戰</button><button class="alt" id="onl">多人連線</button></nav>
   <ol id="rank"></ol>
-</div></section>
+</div><aside class="board" id="bd" hidden><h2>最快感染全船</h2><ol id="bdl"></ol><p id="bdn"></p></aside></section>
 <style>
 #lobby input{width:100%;min-height:48px;font:700 18px "Noto Sans TC",sans-serif;padding:0 14px;border:0;border-radius:4px;background:#fff3e2;color:#1c0710}
 #lobby label{display:block;font-weight:700;margin:0 0 6px}
@@ -92,7 +104,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <nav style="margin-top:18px"><button id="st">開始</button><button class="alt" id="cl">複製邀請連結</button><button class="alt" id="lv">離開房間</button></nav></div>
   <p id="lm" role="status"></p></div></section>
 <section class="pane" id="pause" hidden><div><h1>暫停</h1><nav><button id="res">繼續</button><button class="alt" id="re1">重來</button><button class="alt" id="qt" hidden>離開房間</button></nav></div></section>
-<section class="pane" id="end" hidden><div><h1 id="eh"></h1><p id="ep"></p><dl id="es"></dl><nav><button id="re2">再來一次</button><button class="alt" id="cp">複製成績</button></nav><ol id="rank2"></ol></div></section>
+<section class="pane" id="end" hidden><div><h1 id="eh"></h1><p id="ep"></p><dl id="es"></dl><form id="sub" hidden><label for="sn2">留個名字上榜</label><input id="sn2" maxlength="10" autocomplete="off"><button id="sb">上榜</button></form><p id="sm" role="status"></p><nav><button id="re2">再來一次</button><button class="alt" id="cp">複製成績</button></nav><ol id="rank2"></ol></div><aside class="board" id="bd2" hidden><h2>最快感染全船</h2><ol id="bdl2"></ol><p id="bdn2"></p></aside></section>
 
 <script src="sim.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
