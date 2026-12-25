@@ -1,4 +1,4 @@
-// 零號乘客：只轉傳訊息，不算遊戲。遊戲由房主的瀏覽器計算。
+// 壞生蠔 Bad Oyster：只轉傳訊息，不算遊戲。遊戲由房主的瀏覽器計算。
 import { DurableObject } from "cloudflare:workers";
 const SRC = "https://raw.githubusercontent.com/sunososobro-hub/zero-passenger/main/";
 const FILES = { "/": ["index.html", "text/html"], "/sim.js": ["sim.js", "text/javascript"], "/game.js": ["game.js", "text/javascript"] };
@@ -6,6 +6,7 @@ const MAX_PLAYERS = 8, MAX_MSG = 16384, MAX_PER_SEC = 60;
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    if (u.hostname.startsWith("zero-passenger.") && u.pathname === "/") { u.hostname = u.hostname.replace("zero-passenger.", "bad-oyster."); return Response.redirect(u, 302); }   // 舊網址轉到新名字
     if (u.pathname === "/ws") {
       const code = u.searchParams.get("room") || "";
       if (!/^[A-Z2-9]{4}$/.test(code) || req.headers.get("Upgrade") !== "websocket") return new Response("bad request", { status: 400 });
