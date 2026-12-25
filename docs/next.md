@@ -16,7 +16,7 @@
 ## 進度（2026-12-25）
 
 - A1 做好衣櫃（closet、wardrobe）、床底、桌巾三種，等作者看圖點頭。分支：這裡 `flip-open`，meshmoor `cruise-hide`。
-- 其他種類照做：`sim.js` 的 `FLIPS` 加名字、`game.js` 的 `LIDS` 加一列，用 `tools/flip.mjs` 拍圖看。全部種類都要花 0.65 秒的話，機器人勝率約從 21／25、25／25 降到 18／25、19／25，全部做完再決定要不要補時間。
+- 其他種類照做：`sim.js` 的 `FLIPS` 加名字、`game.js` 的 `LIDS` 加一列，用 `tools/flip.mjs` 拍圖看。勝率各跑 150 局（兩種機器人合計 300 局）：改之前 85%，現在三種 77%，全部種類都要花時間 83%，差別不大，不用補時間。
 - 新動作：`Cower`（坐著縮）、`CowerLow`（趴跪，桌底）、`CowerFlat`（趴平，床底）。重做動作只要 `python3 tools/cruise/people.py clips`。
 - meshmoor 還沒合 main，也還沒換版本檔。沒有新模型時床裙是方塊、衣櫃和桌子整個抬起來，能玩。
 
