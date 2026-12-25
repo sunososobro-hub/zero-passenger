@@ -309,7 +309,7 @@ const PID='zero-passenger-id',NAME='zero-passenger-name';let run=null,board=null
 const api=(p,b)=>fetch('/api/'+p,b?{method:'POST',body:JSON.stringify(b),signal:AbortSignal.timeout(8000)}:{signal:AbortSignal.timeout(8000)}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);return d});
 const pid=()=>{let v='';try{v=localStorage.getItem(PID)||''}catch{}if(!/^[0-9a-f]{32}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(PID,v)}catch{}}return v};
 function drawBoard(d,me){board=d;for(const[box,list,note]of[['bd','bdl','bdn'],['bd2','bdl2','bdn2']]){$(box).hidden=false;$(list).textContent='';
-    d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name||'匿名',(r.got??PEOPLE)<PEOPLE?r.got+' 人':fmt(r.ms/1000)]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
+    d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name||'匿名',`生還 ${PEOPLE-(r.got??PEOPLE)}・${fmt(r.ms/1000)}`]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
     $(note).textContent=!d.total?'還沒有人上榜，第一名空著。':`共 ${d.total} 人上榜`}}
 const loadBoard=()=>ONLINE?api('top').then(d=>drawBoard(d)).catch(()=>{if(!board)$('bdn').textContent='榜讀不到，重新整理再試。'}):$('bd').hidden=true;
 /* 打完（輸贏都算）馬上記一筆匿名的，再問要不要留名：不管他按什麼，成績都在 */
