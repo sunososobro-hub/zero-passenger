@@ -229,9 +229,9 @@ function drawHider(q,n,dt,d){const i=spotAt.get(I(ci(n.x),ci(n.z)));if(n.st==='h
   if(!on){if(q.in){q.in=false;q.o.scale.setScalar(q.size);q.out=n.st==='down';q.o.rotation.y=q.out?Math.atan2(s.X-n.x,s.Z-n.z)+Math.PI/2:n.a}
     if(n.st!=='down')q.out=false;if(q.out){const e=.48*ease(0,.7,n.down),y=q.o.rotation.y;q.o.position.x+=(s.X-n.x)*e+Math.sin(y)*1.7*e;q.o.position.z+=(s.Z-n.z)*e+Math.cos(y)*1.7*e} // 拖出來橫躺在家具前面，不要倒在翻的人臉上
     return false}
-  const def=lidOf(q.si),b=lidItem(q.si),side=bedSide(q.si);q.in=true;lidPoint(q.si,def.man,q.o.position);
+  const def=lidOf(q.si),b=lidItem(q.si),side=bedSide(q.si),fresh=!q.in;q.in=true;lidPoint(q.si,def.man,q.o.position);
   let turn=0;if(def.aim)turn=Math.atan2((def.aim[0]-def.man[0])*side,def.aim[1]-def.man[2]);q.o.rotation.y=b.turn+turn;q.o.scale.setScalar(.94);q.sh.visible=false;
-  if(q.a){q.a.play(def.pose,{at:Math.max(0,Math.min(.99,s.flip-.1))});const l=lit(b.x+Math.sin(b.turn)*.5,b.z+Math.cos(b.turn)*.5,b.d);q.a.tint(...l.map(v=>Math.min(1.2,.1+v*.8)));q.a.update(dt,d);
+  if(q.a){q.a.play(def.pose,{at:Math.max(0,Math.min(.99,s.flip-.1))});const l=lit(b.x+Math.sin(b.turn)*.5,b.z+Math.cos(b.turn)*.5,b.d);q.a.tint(...l.map(v=>Math.min(1.2,.1+v*.8)));q.a.update(fresh?.4:dt,fresh?0:d); // 剛出現時直接擺好姿勢，不然會從站著慢慢蹲下，頭穿過桌面和床
     if(def.look){lidPoint(q.si,def.eye,pt);const h=q.head2=q.head2||(()=>{let b;q.a.object.traverse(o=>{if(o.name==='Head')b=o});return b})();h.quaternion.premultiply(lookQ.setFromAxisAngle(lookA,Math.max(-1,Math.min(1,near(q.o.rotation.y,Math.atan2(pt.x-q.o.position.x-Math.sin(q.o.rotation.y)*1.5,pt.z-q.o.position.z-Math.cos(q.o.rotation.y)*1.5))))*ease(.25,.6,s.flip)))}} // 趴著的人把臉轉向翻的人
   else q.o.scale.y=def.look?.18:.5;
   return true}
