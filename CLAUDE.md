@@ -12,6 +12,7 @@
 - 單人排行榜：`worker.js` 的 `Board`（一個 Durable Object，不用另開資料庫）。開局 `/api/run` 領號碼，贏了自動 `/api/score` 記一筆匿名的，之後才問名字（`/api/name`），伺服器對實際時間；每台裝置只留最好的一筆。主選單的榜一打開就在（先寫「讀取中」，讀不到就講），遊戲照玩；沒有伺服器的版本（非 `ONLINE`）才藏起來。改規則讓通關變快時，記得看 `MIN_MS`。
 - 多人連線先不開放：按鈕藏著，網址加 `?multi` 才出來。程式都還在，不要刪。
 - 使用者輸入的名字一律用 textContent 顯示。
+- 統計已接：`index.html` 的 `count.js` 那一行就是全部，數字在 https://game.jovenven.com/numbers.html 。玩完一場叫 `window.gameStats?.event('end', 'win' 或 'lose')`，不要另外做統計。
 - 船有四層（`DECKN`），全放在同一張格子圖：第 d 層從第 `d*DH` 列起。兩點距離用 `dist`／`far`，不要自己算 hypot；畫面位置用 `P3`。
 - 走樓梯不跳位置：`portal` 把樓梯頂那格接到上一層同一個位置，`heightAt` 給高度。樓梯兩側和背面要是實心，不然會從旁邊被傳走。
 - 船和家具的模型在 meshmoor，版本看它的 `games/zero-passenger/version.json`；`game.js` 的 `KIT` 是「地圖上的東西 → 零件」對照表，`FB` 是抓不到模型時的方塊。

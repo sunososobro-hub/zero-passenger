@@ -327,7 +327,7 @@ function show(k){mode=k;for(const i of['menu','pause','end','lobby'])$(i).hidden
 let input=null;const lock=()=>input.lock();
 function start(){peek=null;newGame();run=ONLINE?{id:api('run',{}).then(d=>d.id).catch(()=>null)}:null;G.p.ctl=0;meI=PEOPLE;L0.dash=0;L0.stam=6;ppl.forEach(q=>{skinTo(q,false);q.o.rotation.set(0,0,0)});yaw=Math.PI/2;pit=0;pause.resume();rumble();show('play');if(!document.body.classList.contains('touch'))lock();
   $('bst').textContent=times[0]?'最快 '+fmt(times[0]):'還沒有紀錄';say('先挑落單的下手',4)}
-function finish(){const w=G.over==='win',l=left();let rec=false;
+function finish(){const w=G.over==='win',l=left();window.gameStats?.event('end',w?'win':'lose');let rec=false;
   if(w){rec=!times.length||G.t<times[0];times.push(G.t);times.sort((a,b)=>a-b);times=times.slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(times))}catch{}}
   $('eh').textContent=w?fmt(G.t):`跑掉 ${l} 個`;$('ep').textContent=w?(rec?'新紀錄。海妃號全船感染，直升機看了一眼就飛走了。':`全船感染。離最快紀錄還差 ${(G.t-times[0]).toFixed(1)} 秒。`):'直升機到了，活口被接走，明天你會上新聞。';
   $('es').innerHTML=`<dt>你咬的</dt><dd>${G.p.bites} 人</dd><dt>手下咬的</dt><dd>${PEOPLE-l-G.p.bites} 人</dd><dt>求救電話</dt><dd>打通 ${G.sos} 次</dd>`;
