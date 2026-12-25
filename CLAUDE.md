@@ -22,3 +22,10 @@
 - 零號病人開場跟其他乘客長得一樣，不要給他專屬造型，連線時會穿幫。
 - 遊戲叫「壞生蠔 Bad Oyster」（原名零號乘客，因為太容易撞名而改）。倉庫、模型庫資料夾、紀錄的存檔名仍是 `zero-passenger`，不要改，改了玩家紀錄和模型會不見。舊網址 `zero-passenger.sunososobro.workers.dev` 跑同一份 `worker.js`，只負責轉到新網址；改 `worker.js` 只要部署 `bad-oyster`。
 - 下一步要做什麼、測試工具怎麼跑：`docs/next.md`。
+
+## 先抽零件，再自己寫
+
+動手前先看 https://github.com/sunososobro-hub/partmoor/blob/main/PARTS.md （聲音、操作、人群、特效、連線、排行榜……，還有怎麼找 meshmoor 的模型、貼圖、音效）。
+- 有現成的就用；差一點的去共用倉庫補，再拿來用；別款也會用到的，做成零件放進去。
+- 只有這款用得到的才自己寫。跟現成零件同類的，在 PR 內文（沒有 PR 就寫 commit）留一行 `自己寫 <零件名>：<為什麼現成的不行>`。
+- 不要為了這條重寫已經能跑的舊程式。
