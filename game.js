@@ -125,8 +125,9 @@ const LAMPY=/^(Lamp|Tube|Skylight)$/;
       c.traverse(o=>{if(o.isMesh){const m=o.material=same(o.material).clone();m.color.multiply(new T.Color(...g.light));if(o.name!=='body')g.leaf=o}});g.leafY=g.leaf.rotation.y;g.add(c);if(d.y>=DH)box(g,new T.MeshStandardMaterial({color:lin('#4a1d12').multiply(new T.Color(...g.light)),roughness:.6}),0,(h+2.25)/2,0,C,h-2.25,.12)})}});
   jobs.push(async()=>{const s=await load('emergency_phone_mid');phoneM.forEach(g=>{g.box.visible=false;const c=s.clone();c.position.y=0;const b=new T.Box3().setFromObject(c);if(b.max.y<1)c.position.y=1.5-(b.max.y+b.min.y)/2;g.add(c)})});
   await PM.runJobs(jobs);for(const i of batch.items)if(EXTRA.test(i.name))for(const m of i.set.meshes)m.visible=lite===0;
+  await dress(store).catch(e=>console.warn('人物載不到，先用方塊人',e));
   // 先熱身：四層都編譯一次、貼圖先傳上去，之後走到新的一層才不會頓
-  const was=[...decks,...inner].map(g=>[g,g.visible]);was.forEach(([g])=>g.visible=true);R.compile(S,cam);S.traverse(o=>{const m=o.material;if(m&&m.map&&m.map.image)R.initTexture(m.map)});was.forEach(([g,v])=>g.visible=v);window.shipReady=true})().catch(e=>console.warn('模型庫連不上，先用方塊',e));
+  const was=[...decks,...inner].map(g=>[g,g.visible]);was.forEach(([g])=>g.visible=true);R.compile(S,cam);S.traverse(o=>{const m=o.material;if(m&&m.map&&m.map.image)R.initTexture(m.map)});was.forEach(([g,v])=>g.visible=v);if(crowd)for(const h of handM)if(h.dead)h.visible=false;window.shipReady=true})().catch(e=>console.warn('模型庫連不上，先用方塊',e));
 
 /* 角色 */
 const sk0=['#f0c39c','#d99e74','#a86d48','#f6d3b3'],cl=['#d8432f','#2f7f8c','#e5a93a','#f1e7d5','#6b3b74','#3c6b45','#d9738a','#33506e'],hr=['#2a1712','#5a3420','#b98a4a','#d9d3c8','#7a2a1a'];
@@ -134,7 +135,7 @@ const Zs=L('#9db06a'),Zd=L('#6f7f45'),blood=L('#7d0b1f'),wht=new T.MeshBasicMate
 const mats=c=>c.map(x=>L(x)),SK=mats(sk0),CL=mats(cl),HR=mats(hr),crewW=L('#fbfaf5'),navy=L('#23384d');
 const gH=new T.SphereGeometry(.17,14,12),gHair=new T.SphereGeometry(.185,14,8,0,TAU,0,1.55),gT=new T.CylinderGeometry(.19,.24,.62,12),gA=new T.CylinderGeometry(.055,.05,.56,8),gL=new T.CylinderGeometry(.085,.07,.78,8),gE=new T.SphereGeometry(.026,6,6),gSk=new T.CylinderGeometry(.2,.36,.5,12),gSh=new T.CircleGeometry(.36,16);
 gA.translate(0,-.26,0);gL.translate(0,-.39,0);
-const shM=new T.MeshBasicMaterial({color:'#000',transparent:true,opacity:.28,depthWrite:false});
+const shM=new T.MeshBasicMaterial({map:tex(64,64,g=>{const a=g.createRadialGradient(32,32,2,32,32,32);a.addColorStop(0,'#000c');a.addColorStop(.45,'#0007');a.addColorStop(1,'#0000');g.fillStyle=a;g.fillRect(0,0,64,64)}),transparent:true,depthWrite:false});
 const add=(p,g,mt,x,y,z)=>{const o=new T.Mesh(g,mt);o.position.set(x,y,z);p.add(o);return o};
 const scentM=new T.SpriteMaterial({map:tex(64,64,(g)=>{const a=g.createRadialGradient(32,32,2,32,32,31);a.addColorStop(0,'#fff');a.addColorStop(.3,'#ff4b3a');a.addColorStop(1,'#ff2a2a00');g.fillStyle=a;g.fillRect(0,0,64,64)}),depthTest:false,transparent:true,fog:false});
 const ppl=[];for(let i=0;i<=PEOPLE;i++){
@@ -149,13 +150,34 @@ const ppl=[];for(let i=0;i<=PEOPLE;i++){
   q.arm=[-1,1].map(s=>{const g=new T.Group();g.position.set(s*.26,1.38,0);add(g,gA,c,0,0,0).scale.y=.6;q.skin.push(add(g,gA,skin,0,-.12,0));g.children[1].scale.set(.85,.85,.85);b.add(g);return g});
   if(crew)box(q.arm[1],m.red,0,-.62,.1,.14,.4,.14);
   q.leg=[-1,1].map(s=>add(b,gL,w?skin:crew?navy:HR[(i+1)%2?0:4],s*.11,.8,0));if(w)q.skin.push(...q.leg);
-  const sh=add(o,gSh,shM,0,.02,0);sh.rotation.x=-Math.PI/2;
+  const sh=q.sh=add(o,gSh,shM,0,.02,0);sh.rotation.x=-Math.PI/2;
   q.sc=new T.Sprite(scentM);q.sc.renderOrder=9;q.sc.visible=false;S.add(q.sc);
   o.scale.setScalar(.94+(i*37%11)/70);S.add(o);ppl.push(q)}
 /* 殭屍：皮膚螢光綠、衣服頭髮全變髒黑綠，遠看和背影都認得出來 */
 const Zglow=L('#8fe03a',{emissive:lin('#4f9a12')}),Zrag=L('#26301f');
-function skinTo(q,z){q.b.traverse(o=>{if(!o.isMesh||o===q.mouth)return;o.userData.m=o.userData.m||o.material;o.material=!z?o.userData.m:q.eyes.includes(o)?zeye:q.skin.includes(o)?Zglow:Zrag});
+function skinTo(q,z){if(q.a){q.a.wear(z?q.night:q.day);q.z=z;return}q.b.traverse(o=>{if(!o.isMesh||o===q.mouth)return;o.userData.m=o.userData.m||o.material;o.material=!z?o.userData.m:q.eyes.includes(o)?zeye:q.skin.includes(o)?Zglow:Zrag});
   for(const e of q.eyes)e.scale.setScalar(z?1.9:1);q.mouth.visible=z;q.z=z}
+/* 真的人：八種長相各有活人和殭屍版，骨架、距離版本由 partmoor 的 crowd 管；載不到就留著上面的方塊人 */
+let crowd=null;const handM=[],FAR=[[7,18],[5,13],[3,9]];
+const GUEST=['guest_3','guest_2','guest_1','guest_6','guest_5','guest_4'],whoIs=i=>i%8===7?((i>>3)%2?'crew_woman':'crew_man'):GUEST[(i-(i>>3))%6];
+const CLIP={walk:1.35,run:3.1,zwalk:1.05}; // 動作原本的速度（公尺／秒），照實際速度快轉或慢放，腳才不會滑
+async function dress(store){
+  const want=[...new Set(ppl.map((q,i)=>whoIs(i)))],get={};
+  const jobs=['people_clips','hands_human','hands_zombie',...want.flatMap(n=>[n,n+'_mid',n+'_far',n+'_zombie'])].map(n=>async()=>{get[n]=await store.load(n)});
+  let bad=null;await PM.runJobs(jobs,{onError:e=>bad=e});if(bad)throw bad;
+  const c=PM.createCrowd(T,{clips:get.people_clips.animations,distances:FAR[lite]}),looks={};
+  for(const n of want){const day=looks[n]=c.look([get[n],get[n+'_mid'],get[n+'_far']]),z=c.look([get[n+'_zombie']]);z.shapes=day.shapes;z.material.emissiveIntensity=1.5;looks[n+'Z']=z}
+  ppl.forEach((q,i)=>{const n=whoIs(i);q.day=looks[n];q.night=looks[n+'Z'];q.a=c.actor(q.z?q.night:q.day);q.a.play('Idle');q.o.remove(q.b);q.o.add(q.a.object)});
+  for(const g of hands){while(g.children.length)g.remove(g.children[0]);g.scale.set(g.s,1,1);for(const n of['hands_human','hands_zombie']){const h=get[n].clone();h.dead=n==='hands_zombie';h.visible=h.dead===!!g.dead;h.traverse(o=>{if(o.isMesh)o.frustumCulled=false});g.add(h);handM.push(h)}}
+  crowd=c}
+/* 一個人這一幀做什麼動作 */
+function act(q,n,z,i,dt,far){
+  const a=q.a,v=n.mv||0;q.sh.visible=n.st!=='down';q.bite=Math.max(0,(q.bite||0)-dt);
+  if(n.st==='down')a.play('Turn',{at:2.6-n.down});
+  else if(z)q.bite>0?a.play('ZBite'):v?a.play('ZWalk',{speed:Math.min(2.3,v/CLIP.zwalk)}):a.play('ZIdle');
+  else if(v>2)a.play('Run',{speed:v/CLIP.run});else if(v)a.play('Walk',{speed:v/CLIP.walk});
+  else a.play(n.st==='flee'||n.knows?'Fear':'Idle');
+  const l=lit(n.x,n.z-deckOf(n.z)*OFF,deckOf(n.z)),k=z?1.15:1;a.tint(Math.min(1.5,.12+l[0]*k),Math.min(1.5,.12+l[1]*k),Math.min(1.5,.12+l[2]*k));a.update(dt,far)}
 /* 自己的手 */
 const hands=[-1,1].map(s=>{const g=new T.Group(),a=new T.Mesh(new T.CylinderGeometry(.034,.045,.42,10),CL[1]);a.rotation.x=-1.45;a.position.z=.17;g.add(a);g.scale.setScalar(.8);const h=box(g,Zs,0,.03,-.1,.1,.05,.13);for(let i=0;i<4;i++)box(g,i%2?Zd:Zs,-.039+i*.026,.035,-.2,.02,.03,.1).rotation.x=.4;g.position.set(s*.24,-.27,-.5);g.s=s;cam.add(g);return g});
 /* 噴霧粒子 */
@@ -235,12 +257,13 @@ function draw(dt,now){
     const dk=deckOf(n.z),near=seen(dk);q.o.visible=near&&Math.abs(n.x-p.x)<SEE_M[lite]&&n.st!=='hide'&&n!==p&&(n!==G.p||G.mp);if(near)q.o.position.copy(P3(n));
     let da=((n.a-q.o.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;q.o.rotation.y+=da*Math.min(1,dt*10);
     if((z||n.st==='down')!==!!q.z&&(z||n.down<1.2||n.st!=='down'))skinTo(q,z||n.st==='down');
-    const ph=now*(z?7:n.mv>2?13:6)+i,s=n.mv?Math.sin(ph):0,amp=n.mv>2?.75:.4;
+    if(n.st==='down'&&q.st!=='down'){let b=null,bd=2.2;[...G.n,G.p].forEach((m,j)=>{const e=m!==n&&undead(m)?dist(m,n):9;if(e<bd){bd=e;b=ppl[j]}});if(b)b.bite=.5}q.st=n.st;
+    if(q.a){if(q.o.visible)act(q,n,z,i,dt,dist(n,p))}else{const ph=now*(z?7:n.mv>2?13:6)+i,s=n.mv?Math.sin(ph):0,amp=n.mv>2?.75:.4;
     q.leg[0].rotation.x=s*amp;q.leg[1].rotation.x=-s*amp;
     if(n.st==='down'){const k=Math.min(1,(2.6-n.down)*3)*Math.min(1,n.down*2.5);q.b.rotation.x=-1.5*k;q.b.position.y=.16*k;q.arm[0].rotation.x=q.arm[1].rotation.x=-.4+Math.sin(now*25)*.3}
     else{q.b.position.y=n.mv?Math.abs(s)*.04:0;q.b.rotation.x=z?.3:n.mv>2?.14:0;
       const a=z?-1.45:n.st==='flee'&&n.phone&&!n.mv?-2.2:0;q.arm[0].rotation.x=a-s*(z?.15:amp);q.arm[1].rotation.x=a*(z?.85:1)+s*(z?.15:amp)}
-    q.b.rotation.z=z?Math.sin(ph*.5)*.1:0;q.head.rotation.z=z?.35*(i%2?1:-1):0;
+    q.b.rotation.z=z?Math.sin(ph*.5)*.1:0;q.head.rotation.z=z?.35*(i%2?1:-1):0}
     const sc=wild&&p.sniff>0&&alive(n)&&dist(n,p)<scentR();q.sc.visible=sc&&mode!=='menu';if(sc){q.sc.position.copy(P3(n,1.1));const k=(.8+Math.sin(now*7+i)*.12)*Math.max(1,dist(n,p)*.06);q.sc.scale.set(k,k*1.4,1)}});
   G.spots.forEach((s,i)=>batch.set(spotI[i],{tilt:s.shake>0?Math.sin(now*45)*.035*s.shake/.6:0,hidden:mode==='play'&&p.st==='hide'&&Math.abs(p.x-s.X)+Math.abs(p.z-s.Z)<.1}));
   G.doors.forEach((d,i)=>{const g=doorM[i],l=g.leaf;l.visible=!d.broken;const k=(d.closed?0:-1.5)+(g.leafY||0);l.rotation.y+=(k-l.rotation.y)*Math.min(1,dt*9)});
@@ -251,7 +274,7 @@ function draw(dt,now){
 const sub=dt=>{for(let t=dt;t>1e-4;t-=.04)step(Math.min(t,.04))};
 /* 太卡就自動換輕一點的畫面：0 完整，1 解析度降一級、少畫裝飾，2 再降、遠的人不畫 */
 let lite=0;const RATIO=[1.75,1.25,.85],SEE_M=[99,45,28],EXTRA=/^(dropped_luggage|pipe_rack|chandelier|fire_box|lamp_post|column)$/;
-const quality=PM.createQuality({storageKey:'zero-passenger-quality',apply(v){lite=v;R.setPixelRatio(Math.min(devicePixelRatio,RATIO[v]));for(const i of batch.items)if(EXTRA.test(i.name))for(const m of i.set.meshes)m.visible=v===0}});
+const quality=PM.createQuality({storageKey:'zero-passenger-quality',apply(v){lite=v;if(crowd)crowd.setDistances(FAR[v]);R.setPixelRatio(Math.min(devicePixelRatio,RATIO[v]));for(const i of batch.items)if(EXTRA.test(i.name))for(const m of i.set.meshes)m.visible=v===0}});
 const pause=PM.createPause({audio:()=>ac,whenHidden:()=>!net,onChange:p=>{if(p&&mode==='play')show('pause')}}),clock=PM.createClock(.12);
 let eye=1.58,wasHid=false,net=null;
 function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=clock.tick(ms);
@@ -268,7 +291,7 @@ function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=clock.tick(
     if(hid&&!wasHid&&sp){yaw=Math.atan2(cc(sp.ax)-sp.X,cc(sp.ay)-sp.Z);pit=0}wasHid=hid;$('slit').style.display=hid?'block':'none';
     const tall=sp&&grid[I(sp.x,sp.y)]===TALL,ey=hid?(tall?1.45:.62):dn?.35:1.58;eye+=(ey-eye)*Math.min(1,dt*7);
     const w3=P3(p);cam.position.set(w3.x+(sp?(cc(sp.ax)-sp.X)*.42:0),w3.y+eye+(calmMotion?0:Math.sin(walk)*.035),w3.z+(sp?(cc(sp.ay)-sp.Z)*.42:0));cam.rotation.set(pit+(calmMotion?0:Math.random()*shakeT*.1),yaw+Math.PI,calmMotion?0:dn?.5:Math.sin(walk*.5)*.008);
-    for(const g of hands){const k=Math.sin(lun*Math.PI);g.visible=!hid&&!dn;g.position.set(g.s*(.24-.1*k),(dead?-.27:-.33)+.1*k+Math.sin(walk+g.s)*.012,-.5-.28*k);g.rotation.z=-g.s*.25*k;if(g.dead!==dead){g.dead=dead;g.children.forEach((c,i)=>{if(i)c.material=dead?(i%2?Zs:Zd):SK[0]})}}
+    for(const g of hands){const k=Math.sin(lun*Math.PI);g.visible=!hid&&!dn;g.position.set(g.s*(.24-.1*k),(dead?-.27:-.33)+.1*k+Math.sin(walk+g.s)*.012,-.5-.28*k);g.rotation.z=-g.s*.25*k;if(crowd)g.rotation.set(.12-.25*k,g.s*(.10+.12*k),-g.s*.25*k);if(g.dead!==dead){g.dead=dead;if(crowd)g.children.forEach(c=>c.visible=c.dead===dead);else g.children.forEach((c,i)=>{if(i)c.material=dead?(i%2?Zs:Zd):SK[0]})}}
     const a=dn?null:aim(p),SEE={cage:'籠車',wardrobe:'衣櫃',bar:'吧台後面',bookcase:'書櫃後面',lounger:'躺椅底下',lifeboat:'救生艇',towel:'毛巾車',bed:'床底',closet:'衣櫃',cupboard:'櫥櫃',table:'桌巾底下',roulette:'賭桌底下',curtain:'布幕後面',crate:'道具箱',laundry:'洗衣籃',locker:'置物櫃',shower:'浴簾後面',buffet:'餐台布底下',counter:'料理台底下',seat:'座椅底下',rack:'戲服堆'};
     $('cross').className=a&&!hid?'hot':'';
     $('tip').textContent=dn?'你被咬了，快變了':hid?'躲好了，再按一次出來':!a?'':a.k==='n'?'咬':a.k==='c'?'翻過隔板':a.k==='p'?(p.phone?`打電話中 ${Math.min(3,Math.floor(p.dial))} / 3 秒，別走開`:'打求救電話'):a.k==='d'?(dead?`撞門（還要 ${a.o.hp} 下）`:a.o.closed?'開門':'關門'):(dead?'翻':'躲進')+SEE[a.o.k];
