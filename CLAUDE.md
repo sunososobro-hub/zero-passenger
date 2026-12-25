@@ -9,7 +9,7 @@
 - 加一種躲藏點：`sim.js` 的 `spot` 或 `more` 擺位置，`game.js` 的 `KIT`、`FB`、`LIDS`、`SEE` 各加一筆，用 `tools/flip.mjs` 拍圖看。不要擋到門（`node bot.js` 會抓）。
 - 手下只有親眼看到人躲進去、或聽到咳嗽，才會去撞躲藏點。
 - 改了規則或地圖，先跑 `node bot.js`：完全不動手的那組應該幾乎都輸，另外兩組多半贏、時間約 3.5 到 6 分鐘。
-- 單人排行榜：`worker.js` 的 `Board`（一個 Durable Object，不用另開資料庫）。開局 `/api/run` 領號碼，贏了自動 `/api/score` 記一筆匿名的，之後才問名字（`/api/name`），伺服器對實際時間；每台裝置只留最好的一筆。主選單的榜一打開就在（先寫「讀取中」，讀不到就講），遊戲照玩；沒有伺服器的版本（非 `ONLINE`）才藏起來。改規則讓通關變快時，記得看 `MIN_MS`。
+- 單人排行榜：`worker.js` 的 `Board`（一個 Durable Object，不用另開資料庫）。開局 `/api/run` 領號碼，贏了自動 `/api/score`、輸了 `/api/lose` 記一筆匿名的（榜先比感染人數，同人數比時間），之後才問名字（`/api/name`），伺服器對實際時間；每台裝置只留最好的一筆。主選單的榜一打開就在（先寫「讀取中」，讀不到就講），遊戲照玩；沒有伺服器的版本（非 `ONLINE`）才藏起來。改規則讓通關變快時，記得看 `MIN_MS`。
 - 多人連線先不開放：按鈕藏著，網址加 `?multi` 才出來。程式都還在，不要刪。
 - 使用者輸入的名字一律用 textContent 顯示。
 - 統計已接：`index.html` 的 `count.js` 那一行就是全部，數字在 https://game.jovenven.com/numbers.html 。玩完一場叫 `window.gameStats?.event('end', 'win' 或 'lose')`，不要另外做統計。

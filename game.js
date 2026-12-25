@@ -309,14 +309,14 @@ const PID='zero-passenger-id',NAME='zero-passenger-name';let run=null,board=null
 const api=(p,b)=>fetch('/api/'+p,b?{method:'POST',body:JSON.stringify(b),signal:AbortSignal.timeout(8000)}:{signal:AbortSignal.timeout(8000)}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);return d});
 const pid=()=>{let v='';try{v=localStorage.getItem(PID)||''}catch{}if(!/^[0-9a-f]{32}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(PID,v)}catch{}}return v};
 function drawBoard(d,me){board=d;for(const[box,list,note]of[['bd','bdl','bdn'],['bd2','bdl2','bdn2']]){$(box).hidden=false;$(list).textContent='';
-    d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name||'匿名',fmt(r.ms/1000)]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
+    d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name||'匿名',(r.got??PEOPLE)<PEOPLE?r.got+' 人':fmt(r.ms/1000)]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
     $(note).textContent=!d.total?'還沒有人上榜，第一名空著。':`共 ${d.total} 人上榜`}}
 const loadBoard=()=>ONLINE?api('top').then(d=>drawBoard(d)).catch(()=>{if(!board)$('bdn').textContent='榜讀不到，重新整理再試。'}):$('bd').hidden=true;
-/* 贏了馬上記一筆匿名的，再問要不要留名：不管他按什麼，成績都在 */
-function askName(won){$('sub').hidden=true;$('sm').textContent='';$('bd2').hidden=!board;if(board)drawBoard(board);if(won&&ONLINE&&run)sendScore();else loadBoard()}
-async function sendScore(){const s=run,ms=Math.round(s.t*1000);$('sm').textContent='記錄中';
-  try{const id=await s.id;if(!id)throw new Error('run');const d=await api('score',{id,pid:pid(),ms,bites:s.bites});if(run!==s)return;drawBoard(d,d.rank);
-    $('sm').textContent=d.ms<ms?`你的最佳還是 ${fmt(d.ms/1000)}，第 ${d.rank} 名`:`你排第 ${d.rank} 名`;try{$('sn2').value=localStorage.getItem(NAME)||''}catch{}$('sb').textContent='留名';$('sb').disabled=false;$('sub').hidden=false}
+/* 打完（輸贏都算）馬上記一筆匿名的，再問要不要留名：不管他按什麼，成績都在 */
+function askName(won){$('sub').hidden=true;$('sm').textContent='';$('bd2').hidden=!board;if(board)drawBoard(board);if(ONLINE&&run&&(won||run.got))sendScore(won);else loadBoard()}
+async function sendScore(won){const s=run,ms=Math.round(s.t*1000);$('sm').textContent='記錄中';
+  try{const id=await s.id;if(!id)throw new Error('run');const d=await api(won?'score':'lose',{id,pid:pid(),ms,bites:s.bites,got:s.got});if(run!==s)return;drawBoard(d,d.rank);
+    const g=d.got??PEOPLE,old=g>s.got||(g===s.got&&d.ms<ms);$('sm').textContent=old?`你的最佳還是 ${g<PEOPLE?g+' 人':fmt(d.ms/1000)}，第 ${d.rank} 名`:`你排第 ${d.rank} 名`;try{$('sn2').value=localStorage.getItem(NAME)||''}catch{}$('sb').textContent='留名';$('sb').disabled=false;$('sub').hidden=false}
   catch(x){if(run===s)$('sm').textContent=x.message==='run'?'這局沒記到榜上，開局時沒連上伺服器':x.message==='bad'?'這個成績榜上不收':'沒連上伺服器，這局沒記到榜上'}}
 async function sendName(e){e.preventDefault();const s=run,name=clean($('sn2').value,'');if(!name){$('sn2').focus();return}
   $('sb').disabled=true;try{localStorage.setItem(NAME,name)}catch{}$('nm').value=name;
@@ -332,7 +332,7 @@ function finish(){const w=G.over==='win',l=left();window.gameStats?.event('end',
   $('eh').textContent=w?fmt(G.t):`跑掉 ${l} 個`;$('ep').textContent=w?(rec?'新紀錄。海妃號全船感染，直升機看了一眼就飛走了。':`全船感染。離最快紀錄還差 ${(G.t-times[0]).toFixed(1)} 秒。`):'直升機到了，活口被接走，明天你會上新聞。';
   $('es').innerHTML=`<dt>你咬的</dt><dd>${G.p.bites} 人</dd><dt>手下咬的</dt><dd>${PEOPLE-l-G.p.bites} 人</dd><dt>求救電話</dt><dd>打通 ${G.sos} 次</dd>`;
   $('cp').textContent='複製成績';$('cp').onclick=()=>{const s=w?`《壞生蠔》我花 ${fmt(G.t)} 感染整艘船，親口咬了 ${G.p.bites} 個。`:`《壞生蠔》我讓 ${l} 個人跑了，丟臉。`;navigator.clipboard.writeText(s).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製')};
-  if(run){run.t=G.t;run.bites=G.p.bites}askName(w);ranks();show('end')}
+  if(run){run.t=G.t;run.bites=G.p.bites;run.got=PEOPLE-l}askName(w);ranks();show('end')}
 const pname=i=>net&&net.names[i]||'';
 function events(){const my=me().ctl,dead=undead(me());for(const e of G.ev){if(e.to!==undefined&&e.to!==my)continue;
   if(e.k==='bite'&&G.mp){if(e.v===my){$('red').style.opacity=1;shakeT=.5;say('你被咬了',2)}else if(e.v!==null&&e.v!==undefined)say(`${pname(e.v)} 被咬了`)}

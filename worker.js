@@ -65,13 +65,15 @@ export class Board extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec("CREATE TABLE IF NOT EXISTS run(id TEXT PRIMARY KEY,t0 INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS best(pid TEXT PRIMARY KEY,name TEXT NOT NULL,ms INTEGER NOT NULL,bites INTEGER NOT NULL,at INTEGER NOT NULL)");
-    this.sql.exec("CREATE INDEX IF NOT EXISTS best_ms ON best(ms,at)");
+    // got 是感染人數；加這欄之前的紀錄都是贏的，預設全船
+    if (!this.sql.exec("SELECT 1 FROM pragma_table_info('best') WHERE name='got'").toArray().length) this.sql.exec(`ALTER TABLE best ADD COLUMN got INTEGER NOT NULL DEFAULT ${PEOPLE}`);
+    this.sql.exec("CREATE INDEX IF NOT EXISTS best_rank ON best(got DESC,ms,at)");
   }
   busy(ip) {
     const m = Date.now() / 60000 | 0; if (this.min !== m) { this.min = m; this.hits.clear(); }
     const n = (this.hits.get(ip) || 0) + 1; this.hits.set(ip, n); return n > PER_MIN;
   }
-  top() { return { top: this.sql.exec("SELECT name,ms,bites FROM best ORDER BY ms,at LIMIT ?", TOP).toArray(), total: this.sql.exec("SELECT count(*) n FROM best").one().n }; }
+  top() { return { top: this.sql.exec("SELECT name,ms,bites,got FROM best ORDER BY got DESC,ms,at LIMIT ?", TOP).toArray(), total: this.sql.exec("SELECT count(*) n FROM best").one().n }; }
   async fetch(req) {
     const path = new URL(req.url).pathname;
     if (req.method === "GET" && path === "/api/top") return json(this.top(), 200, 10);
@@ -83,7 +85,7 @@ export class Board extends DurableObject {
       this.sql.exec("DELETE FROM run WHERE t0<?", now - RUN_KEEP_MS);
       const id = crypto.randomUUID(); this.sql.exec("INSERT INTO run VALUES(?,?)", id, now); return json({ id });
     }
-    if (path !== "/api/score" && path !== "/api/name") return json({ error: "not found" }, 404);
+    if (path !== "/api/score" && path !== "/api/lose" && path !== "/api/name") return json({ error: "not found" }, 404);
     const raw = await req.text(); if (raw.length > MAX_BODY) return json({ error: "big" }, 413);
     let b; try { b = JSON.parse(raw); } catch { return json({ error: "json" }, 400); }
     const ms = Math.round(b?.ms), bites = Math.round(b?.bites), pid = String(b?.pid || "");
@@ -94,16 +96,17 @@ export class Board extends DurableObject {
       if (!this.sql.exec("UPDATE best SET name=? WHERE pid=? RETURNING pid", name, pid).toArray().length) return json({ error: "none" }, 404);
       return json(this.mine(pid));
     }
-    if (!(ms >= MIN_MS && ms <= MAX_MS) || !(bites >= 1 && bites <= PEOPLE)) return json({ error: "bad" }, 400);
+    const lost = path === "/api/lose", got = lost ? Math.round(b?.got) : PEOPLE;   // 輸的走另一個網址，舊版伺服器才不會當成贏
+    if (!(ms >= MIN_MS && ms <= MAX_MS + SLACK_MS) || !(got >= 1 && got <= (lost ? PEOPLE - 1 : PEOPLE)) || !(bites >= (lost ? 0 : 1) && bites <= got)) return json({ error: "bad" }, 400);
     const run = this.sql.exec("SELECT t0 FROM run WHERE id=?", String(b.id || "")).toArray()[0];
     if (!run || now - run.t0 + SLACK_MS < ms) return json({ error: "run" }, 409);
     this.sql.exec("DELETE FROM run WHERE id=?", String(b.id));
-    this.sql.exec("INSERT INTO best VALUES(?1,?2,?3,?4,?5) ON CONFLICT(pid) DO UPDATE SET name=iif(?2='',name,?2),bites=iif(?3<ms,?4,bites),at=iif(?3<ms,?5,at),ms=min(ms,?3)", pid, name, ms, bites, now);
+    this.sql.exec("INSERT INTO best(pid,name,ms,bites,at,got) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(pid) DO UPDATE SET name=iif(?2='',name,?2),bites=iif(?6>got OR (?6=got AND ?3<ms),?4,bites),at=iif(?6>got OR (?6=got AND ?3<ms),?5,at),ms=iif(?6>got OR (?6=got AND ?3<ms),?3,ms),got=max(got,?6)", pid, name, ms, bites, now, got);
     return json(this.mine(pid));
   }
   mine(pid) {
-    const me = this.sql.exec("SELECT ms,at FROM best WHERE pid=?", pid).one();
-    const rank = 1 + this.sql.exec("SELECT count(*) n FROM best WHERE ms<?1 OR (ms=?1 AND at<?2)", me.ms, me.at).one().n;
-    return { rank, ms: me.ms, ...this.top() };
+    const me = this.sql.exec("SELECT ms,at,got FROM best WHERE pid=?", pid).one();
+    const rank = 1 + this.sql.exec("SELECT count(*) n FROM best WHERE got>?3 OR (got=?3 AND (ms<?1 OR (ms=?1 AND at<?2)))", me.ms, me.at, me.got).one().n;
+    return { rank, ms: me.ms, got: me.got, ...this.top() };
   }
 }
