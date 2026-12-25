@@ -2,6 +2,8 @@
 const DW=56,DH=23,DECKS=4,W=DW,H=DH*DECKS,C=1.6,PEOPLE=50,LIMIT=420,SOS_CUT=40;
 /* 殭屍一律比逃跑的人慢；玩家靠撲咬補最後一段 */
 const SPEED={player:3.3,run:4.1,tired:3.45,walk:1.3,zom:2.75,prowl:1.8},POUNCE={speed:8,time:.2,miss:1.5};
+/* 翻躲藏點（秒）：bite 那一刻才判定裡面有沒有人，翻的人到那時才能動；shut 開始關，end 關好 */
+const FLIP={bite:.65,shut:1.15,end:1.5},FLIPS=new Set(['closet','wardrobe','bed','table']); // 還沒做翻開畫面的種類先照舊，一按就判定
 const FLOOR=0,WALL=1,LOW=2,TALL=3,CLIMB=4,HOLE=5; // CLIMB：陽台隔板，活人翻得過、殭屍不行。HOLE：挑高、泳池，過不去但看得過去
 /* 四層甲板上下疊在同一張格子圖：第 d 層佔第 d*DH 到 d*DH+22 列。DECKY 是地板高度（公尺） */
 const DECKN=['員工層','大街','客房層','頂樓'],DECKY=[0,3.6,7.6,11.6],OFF=DH*C;
@@ -118,11 +120,11 @@ const dist=(a,b)=>far(a.x,a.z,b.x,b.z);
 const cross=o=>{const k=portal[I(ci(o.x),ci(o.z))];if(k>=0)o.z+=((k/W|0)-ci(o.z))*C}; // 走到樓梯頂或底：換層，位置不跳
 const start0=()=>pick(byRoom[0]);
 let G;const CROWD=[0,0,0,1,2,2,2,3,3,4,5,7,7,7,8,12,13,13,14,15,16,16,17,18,19,20,20,20,20];
-const body=()=>({ctl:null,a:0,cd:0,dash:0,slow:0,sniff:0,scd:0,bcd:0,ocd:0,bites:0,ep:0,T:null,mv:0});
+const body=()=>({ctl:null,a:0,cd:0,dash:0,slow:0,sniff:0,scd:0,bcd:0,ocd:0,bites:0,ep:0,T:null,mv:0,busy:0});
 function newGame(mp){
   G={mp:!!mp,t:0,limit:LIMIT,over:null,ev:[],zoms:1,sos:0,caught:0,noise:null,
     p:{...body(),id:PEOPLE,st:'zero',x:cc(6),z:cc(DH+9)},
-    spots:spotDefs.map(s=>({...s,X:cc(s.x),Z:cc(s.y),who:null,shake:0,hp:4})),
+    spots:spotDefs.map(s=>({...s,X:cc(s.x),Z:cc(s.y),who:null,shake:0,hp:4,flip:-1,by:null})),
     doors:doorDefs.map(d=>({...d,closed:!!d.shut,broken:false,hp:3,bang:0})),
     phones:phoneDefs.map(p=>({...p,used:false,who:null})),n:[]};
   if(mp){const c=pick(byRoom[pick([0,3,7,17,20])]);G.p.x=cc(c[0]);G.p.z=cc(c[1])}
@@ -196,7 +198,7 @@ function threats(n){const r=n.fear&&n.fear.t>G.t?[n.fear]:[];if((n.knows||(G.mp&
   for(const z of G.n)if((z.st==='zom'||z.st==='down')&&dist(n,z)<12&&los(n,z))r.push(z);return r}
 function chooseRefuge(n,th){
   let best=null,bs=-1e9;
-  for(let i=0;i<14;i++){const s=pick(G.spots);if(s.who)continue;
+  for(let i=0;i<14;i++){const s=pick(G.spots);if(s.who||s.flip>=0)continue;
     const o={x:s.X,z:s.Z};let sc=-dist(n,o)*1.1+rnd(0,8);for(const q of th)sc+=Math.min(dist(q,o),22)*(1.6/th.length);
     if(sc>bs){bs=sc;best=s}}
   n.goal=best;if(best)goTo(n,best.ax,best.ay,th);
@@ -205,7 +207,7 @@ function coughAt(n){const s=n.spot;s.shake=.6;ev('cough',{x:s.X,z:s.Z});
   for(const z of G.n)if(z.st==='zom'&&z.ctl===null&&!z.dig&&far(z.x,z.z,s.X,s.Z)<7&&Math.random()<.5){z.dig=s;z.digT=G.t+12;goTo(z,s.ax,s.ay)}}
 function human(n,dt){
   n.cd-=dt;n.think-=dt;n.mv=0;
-  if(n.st==='hide'){n.hide-=dt;n.cough-=dt;
+  if(n.st==='hide'){if(n.spot.flip>=0)return;n.hide-=dt;n.cough-=dt;
     if(n.cough<0){n.cough=rnd(5,11);coughAt(n)}
     if(n.hide<0){leave(n);n.st='flee';n.goal=null;n.path=null}return}
   if(n.st==='calm'){
@@ -227,7 +229,7 @@ function human(n,dt){
     if(n.phone){n.mv=0;n.dial+=dt;if(n.dial>3){const p=n.phone;p.used=true;p.who=null;n.phone=null;n.path=null;G.sos++;G.limit-=SOS_CUT;
         for(const m of G.n)if(alive(m)){m.knows=true;if(m.st==='calm'&&m.ctl===null){m.st='flee';m.path=null}}G.caught=1;ev('sos',n)}return}
     const s=n.goal;n.path=null;
-    if(s&&!s.who&&!(n.th||[]).some(q=>dist(q,n)<5.5)){s.who=n;n.spot=s;n.st='hide';n.hide=rnd(35,80);n.cough=rnd(3,9);s.hp=4;n.x=s.X;n.z=s.Z;
+    if(s&&!s.who&&s.flip<0&&!(n.th||[]).some(q=>dist(q,n)<5.5)){s.who=n;n.spot=s;n.st='hide';n.hide=rnd(35,80);n.cough=rnd(3,9);s.hp=4;n.x=s.X;n.z=s.Z;
       if(room[I(s.ax,s.ay)]===2){const d=G.doors.find(d=>Math.abs(d.x-s.ax)<=1&&Math.abs(d.y-s.ay)<=4);
         if(d&&!d.broken&&!d.closed&&!G.n.some(m=>m!==n&&ci(m.x)===d.x&&ci(m.z)===d.y)&&!(ci(G.p.x)===d.x&&Math.abs(cc(d.y)-G.p.z)<1.3)){d.closed=true;d.hp=3;ev('door',{x:cc(d.x),z:cc(d.y)})}}}
   }
@@ -272,7 +274,12 @@ function bite(p){if(p.cd>0||G.over)return;p.cd=.5;const a=aim(p);ev('lunge',p);
   if(!a){if(p.slow<=0){p.dash=POUNCE.time+.1;p.cd=POUNCE.miss}return}
   if(a.k==='n')infect(a.o,p);
   else if(a.k==='d')hitDoor(a.o);
-  else{const s=a.o;s.shake=.5;if(s.who)infect(s.who,p);else ev('empty',{x:s.X,z:s.Z},{to:p.ctl})}}
+  else{const s=a.o;if(!FLIPS.has(s.k)){s.shake=.5;found(s,p);return}
+    if(s.flip>=0)return;s.flip=0;s.by=p;p.busy=FLIP.bite;p.cd=FLIP.bite+.15;p.dash=0;ev('flip',{x:s.X,z:s.Z},{s:s.k})}}
+const found=(s,p)=>{if(s.who)infect(s.who,p);else ev('empty',{x:s.X,z:s.Z},{to:p.ctl})};
+function flips(dt){for(const s of G.spots)if(s.flip>=0){const was=s.flip;s.flip+=dt;
+  if(was<FLIP.bite&&s.flip>=FLIP.bite){const p=s.by;s.by=null;if(p&&p.ctl!==null&&undead(p))found(s,p)}
+  if(s.flip>=FLIP.end)s.flip=-1}}
 function command(p){ // 叫最近幾隻手下去看著的地方守
   if(!undead(p)||p.ocd>0||G.over)return;let x=ci(p.x),y=ci(p.z);
   for(let d=.5;d<20;d+=.4){const a=ci(p.x+Math.sin(p.a)*d),b=ci(p.z+Math.cos(p.a)*d);if(opaque(a,b))break;if(grid[I(a,b)]===FLOOR){x=a;y=b}}
@@ -280,9 +287,9 @@ function command(p){ // 叫最近幾隻手下去看著的地方守
   if(!t.length){ev('nobody',p,{to:p.ctl});return}
   p.ocd=6;for(const n of t){n.order={x,y,t:G.t+15};n.dig=n.tgt=null;n.think=0}ev('order',o,{c:t.length,by:p.ctl})}
 function use(n){ // 活人玩家：躲、關門、打電話
-  if(n.st==='hide'){leave(n);n.st='calm';return}
+  if(n.st==='hide'){if(n.spot.flip>=0)return;leave(n);n.st='calm';return}
   const a=aim(n);if(!a)return;
-  if(a.k==='s'){const s=a.o;if(s.who){ev('occ',n,{to:n.ctl});return}
+  if(a.k==='s'){const s=a.o;if(s.flip>=0)return;if(s.who){ev('occ',n,{to:n.ctl});return}
     if(n.phone){n.phone.who=null;n.phone=null}
     s.who=n;n.spot=s;n.st='hide';n.hide=1e9;n.cough=rnd(5,9);s.hp=4;n.x=s.X;n.z=s.Z;n.ep++;ev('in',n)}
   if(a.k==='c'){n.x=cc(a.o.x);n.z=cc(a.o.y);n.ep++;n.slow=.8;ev('climb',n)}
@@ -298,14 +305,14 @@ function skill(p){if(p.scd>0||G.over||p.st==='down')return;
   for(const q of[G.p,...G.n])if(undead(q)&&inFront(q)){if(q.ctl!==null){q.slow=1.8;ev('sprayed',q,{to:q.ctl})}else q.stun=3}}
 function moveLocal(p,dt,mx,mz,run,L){ // 每個人只算自己的位置
   const m=Math.hypot(mx,mz)>.05;p.mv=0;L.dash-=dt;
-  if(p.st==='down'||p.st==='hide'){L.stam=Math.min(6,L.stam+dt*.6);return}
+  if(p.st==='down'||p.st==='hide'||p.busy>0){L.stam=Math.min(6,L.stam+dt*.6);return}
   let sp;if(undead(p))sp=p===G.p&&G.mp&&!G.caught&&!run?2:SPEED.player;
   else{sp=run&&L.stam>0?SPEED.run:run?2.9:2;L.stam=run&&m?Math.max(0,L.stam-dt):Math.min(6,L.stam+dt*.6)}
   if(p.slow>0)sp*=.35;if(m)p.mv=sp;slide(p,mx*sp*dt,mz*sp*dt,.3);
   if(L.dash>0)slide(p,Math.sin(p.a)*POUNCE.speed*dt,Math.cos(p.a)*POUNCE.speed*dt,.3)}
 const left=()=>G.n.reduce((k,n)=>k+(alive(n)?1:0),0);
 function player(p,dt){
-  p.cd-=dt;p.scd-=dt;p.bcd-=dt;p.ocd-=dt;p.sniff-=dt;p.slow-=dt;
+  p.cd-=dt;p.scd-=dt;p.bcd-=dt;p.ocd-=dt;p.sniff-=dt;p.slow-=dt;p.busy-=dt;
   if(p.dash>0&&undead(p)){p.dash-=dt;const a=aim(p);if(a&&a.k==='n'){p.dash=0;p.cd=.5;infect(a.o,p)}}
   if(p.st==='hide'){p.cough-=dt;if(p.cough<0){p.cough=rnd(6,12);coughAt(p)}}
   if(p.phone){const h=p.phone;if(Math.hypot(p.x-cc(h.x),p.z-cc(h.y))>1.9){h.who=null;p.phone=null;return}
@@ -323,7 +330,8 @@ function step(dt){
     else if(n.ctl!==null)player(n,dt);
     else if(n.st==='zom')zombie(n,dt);else human(n,dt);
     if(!alive(n))z++}
-  for(const s of G.spots)s.shake=Math.max(0,s.shake-dt);
+  flips(dt);for(const s of G.spots)s.shake=Math.max(0,s.shake-dt);
+  z=1;for(const n of G.n)if(!alive(n))z++; // 翻開那一刻咬到的也要算進來
   G.zoms=z;const l=PEOPLE+1-z;
   if(!l){G.over='win';ev('win',G.p)}else if(G.t>=G.limit){G.over='lose';ev('lose',G.p)}
 }

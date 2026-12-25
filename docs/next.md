@@ -13,6 +13,13 @@
 
 先做 A1 的兩三種（衣櫃、床底、桌巾），拍圖給作者看，點頭再鋪到全部。
 
+## 進度（2026-12-25）
+
+- A1 做好衣櫃（closet、wardrobe）、床底、桌巾三種，等作者看圖點頭。分支：這裡 `flip-open`，meshmoor `cruise-hide`。
+- 其他種類照做：`sim.js` 的 `FLIPS` 加名字、`game.js` 的 `LIDS` 加一列，用 `tools/flip.mjs` 拍圖看。全部種類都要花 0.65 秒的話，機器人勝率約從 21／25、25／25 降到 18／25、19／25，全部做完再決定要不要補時間。
+- 新動作：`Cower`（坐著縮）、`CowerLow`（趴跪，桌底）、`CowerFlat`（趴平，床底）。重做動作只要 `python3 tools/cruise/people.py clips`。
+- meshmoor 還沒合 main，也還沒換版本檔。沒有新模型時床裙是方塊、衣櫃和桌子整個抬起來，能玩。
+
 ## 現在怎麼寫的
 
 - 躲藏點在 `sim.js` 的 `spotDefs`，開場變成 `G.spots`：`k` 種類、`x,y` 自己那格、`ax,ay` 站在哪一格搜、`who` 裡面是誰。現在 132 個、21 種；四層是 32／33／42／25（員工層、大街、客房層、頂樓）。
@@ -67,9 +74,10 @@ node bot.js                                              # 平衡
 node tools/play.mjs tools/out/a 960x540 menu 26,34,90,.22  # 遊戲畫面：格子 x,y,轉向,抬頭。TOUCH=1 手機，NOMODELS=1 沒模型
 node tools/ppl.mjs tools/out/q 960x540                   # 人物排一排：站、跑、倒地、殭屍
 node tools/view.mjs tools/out/v.jpg "0,.05,1;.8,.1,1" characters/guest_3   # 單看模型
+node tools/flip.mjs tools/out/f 960x540 closet:1:.2,.6 bed:0:.6   # 翻躲藏點：種類:有沒有人:第幾秒[:編號[:第幾個]]
 node tools/ctl.mjs; node tools/walk.mjs                  # 鍵盤觸控暫停；每座樓梯
 python3 -m http.server 8791 & npx wrangler dev --port 8790 --var SRC:http://127.0.0.1:8791/ &
-node tools/mp.mjs                                        # 雙人，要先跑上面那行
+node tools/mp.mjs; node tools/mpflip.mjs                 # 雙人，要先跑上面那行
 ```
 
 `play.mjs` 和 `ppl.mjs` 用本機的 meshmoor，新模型要先 `git add` 才看得到。
