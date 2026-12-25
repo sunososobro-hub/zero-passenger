@@ -83,18 +83,27 @@ export class Board extends DurableObject {
       this.sql.exec("DELETE FROM run WHERE t0<?", now - RUN_KEEP_MS);
       const id = crypto.randomUUID(); this.sql.exec("INSERT INTO run VALUES(?,?)", id, now); return json({ id });
     }
-    if (path !== "/api/score") return json({ error: "not found" }, 404);
+    if (path !== "/api/score" && path !== "/api/name") return json({ error: "not found" }, 404);
     const raw = await req.text(); if (raw.length > MAX_BODY) return json({ error: "big" }, 413);
     let b; try { b = JSON.parse(raw); } catch { return json({ error: "json" }, 400); }
     const ms = Math.round(b?.ms), bites = Math.round(b?.bites), pid = String(b?.pid || "");
     const name = [...String(b?.name || "").replace(/[\p{C}\s]+/gu, " ").trim()].slice(0, NAME_LEN).join("");
-    if (!name || !/^[0-9a-f]{32}$/.test(pid) || !(ms >= MIN_MS && ms <= MAX_MS) || !(bites >= 1 && bites <= PEOPLE)) return json({ error: "bad" }, 400);
+    if (!/^[0-9a-f]{32}$/.test(pid)) return json({ error: "bad" }, 400);
+    if (path === "/api/name") {   // 上榜之後才問名字；號碼 pid 只有那台裝置知道，榜上不會給出去
+      if (!name) return json({ error: "bad" }, 400);
+      if (!this.sql.exec("UPDATE best SET name=? WHERE pid=? RETURNING pid", name, pid).toArray().length) return json({ error: "none" }, 404);
+      return json(this.mine(pid));
+    }
+    if (!(ms >= MIN_MS && ms <= MAX_MS) || !(bites >= 1 && bites <= PEOPLE)) return json({ error: "bad" }, 400);
     const run = this.sql.exec("SELECT t0 FROM run WHERE id=?", String(b.id || "")).toArray()[0];
     if (!run || now - run.t0 + SLACK_MS < ms) return json({ error: "run" }, 409);
     this.sql.exec("DELETE FROM run WHERE id=?", String(b.id));
-    this.sql.exec("INSERT INTO best VALUES(?1,?2,?3,?4,?5) ON CONFLICT(pid) DO UPDATE SET name=?2,bites=iif(?3<ms,?4,bites),at=iif(?3<ms,?5,at),ms=min(ms,?3)", pid, name, ms, bites, now);
+    this.sql.exec("INSERT INTO best VALUES(?1,?2,?3,?4,?5) ON CONFLICT(pid) DO UPDATE SET name=iif(?2='',name,?2),bites=iif(?3<ms,?4,bites),at=iif(?3<ms,?5,at),ms=min(ms,?3)", pid, name, ms, bites, now);
+    return json(this.mine(pid));
+  }
+  mine(pid) {
     const me = this.sql.exec("SELECT ms,at FROM best WHERE pid=?", pid).one();
     const rank = 1 + this.sql.exec("SELECT count(*) n FROM best WHERE ms<?1 OR (ms=?1 AND at<?2)", me.ms, me.at).one().n;
-    return json({ rank, ms: me.ms, ...this.top() });
+    return { rank, ms: me.ms, ...this.top() };
   }
 }

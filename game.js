@@ -309,15 +309,18 @@ const PID='zero-passenger-id',NAME='zero-passenger-name';let run=null,board=null
 const api=(p,b)=>fetch('/api/'+p,b?{method:'POST',body:JSON.stringify(b),signal:AbortSignal.timeout(8000)}:{signal:AbortSignal.timeout(8000)}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);return d});
 const pid=()=>{let v='';try{v=localStorage.getItem(PID)||''}catch{}if(!/^[0-9a-f]{32}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(PID,v)}catch{}}return v};
 function drawBoard(d,me){board=d;for(const[box,list,note]of[['bd','bdl','bdn'],['bd2','bdl2','bdn2']]){$(box).hidden=false;$(list).textContent='';
-    d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name,fmt(r.ms/1000)]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
+    d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name||'匿名',fmt(r.ms/1000)]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
     $(note).textContent=!d.total?'還沒有人上榜，第一名空著。':`共 ${d.total} 人上榜`}}
 const loadBoard=()=>ONLINE&&api('top').then(d=>drawBoard(d)).catch(()=>{});
-function askName(won){$('sub').hidden=!(won&&ONLINE&&run);$('sm').textContent='';$('sb').disabled=false;$('bd2').hidden=!board;if(board)drawBoard(board);if(!won){loadBoard();return}try{$('sn2').value=localStorage.getItem(NAME)||''}catch{}}
-async function sendScore(e){e.preventDefault();const name=clean($('sn2').value,'');if(!name){$('sm').textContent='先打個名字';return}
-  const s=run;if(!s)return;$('sb').disabled=true;$('sm').textContent='送出中';try{localStorage.setItem(NAME,name)}catch{}$('nm').value=name;
-  try{const id=await s.id;if(!id)throw new Error('run');const d=await api('score',{id,pid:pid(),name,ms:Math.round(s.t*1000),bites:s.bites});if(run!==s)return;run=null;$('sub').hidden=true;drawBoard(d,d.rank);
-    $('sm').textContent=d.ms<Math.round(s.t*1000)?`你的最佳還是 ${fmt(d.ms/1000)}，第 ${d.rank} 名`:`你排第 ${d.rank} 名`}
-  catch(x){if(run!==s)return;$('sb').disabled=false;$('sm').textContent=x.message==='run'?'這局沒辦法上榜，開局時沒連上伺服器':x.message==='bad'?'這個成績榜上不收':'沒送出去，再按一次'}}
+/* 贏了馬上記一筆匿名的，再問要不要留名：不管他按什麼，成績都在 */
+function askName(won){$('sub').hidden=true;$('sm').textContent='';$('bd2').hidden=!board;if(board)drawBoard(board);if(won&&ONLINE&&run)sendScore();else loadBoard()}
+async function sendScore(){const s=run,ms=Math.round(s.t*1000);$('sm').textContent='記錄中';
+  try{const id=await s.id;if(!id)throw new Error('run');const d=await api('score',{id,pid:pid(),ms,bites:s.bites});if(run!==s)return;drawBoard(d,d.rank);
+    $('sm').textContent=d.ms<ms?`你的最佳還是 ${fmt(d.ms/1000)}，第 ${d.rank} 名`:`你排第 ${d.rank} 名`;try{$('sn2').value=localStorage.getItem(NAME)||''}catch{}$('sb').textContent='留名';$('sb').disabled=false;$('sub').hidden=false}
+  catch(x){if(run===s)$('sm').textContent=x.message==='run'?'這局沒記到榜上，開局時沒連上伺服器':x.message==='bad'?'這個成績榜上不收':'沒連上伺服器，這局沒記到榜上'}}
+async function sendName(e){e.preventDefault();const s=run,name=clean($('sn2').value,'');if(!name){$('sn2').focus();return}
+  $('sb').disabled=true;try{localStorage.setItem(NAME,name)}catch{}$('nm').value=name;
+  try{const d=await api('name',{pid:pid(),name});if(run!==s)return;$('sub').hidden=true;drawBoard(d,d.rank)}catch{if(run===s){$('sb').disabled=false;$('sb').textContent='再送一次'}}}
 let mode='menu',yaw=0,pit=0,lun=0,shakeT=0,msgT=0,walk=0;
 const say=(s,t=3)=>{$('msg').textContent=s;msgT=t};
 function show(k){mode=k;for(const i of['menu','pause','end','lobby'])$(i).hidden=i!==k;$('hud').hidden=k!=='play'&&k!=='pause';$('pads').style.visibility=k==='play'?'':'hidden';if(input)input.enabled=k==='play';document.body.classList.toggle('playing',k==='play')}
@@ -521,9 +524,11 @@ function netEnd(d){$('slit').style.display='none';$('sub').hidden=$('bd2').hidde
 /* 房主切到別的分頁時，用 Worker 計時讓遊戲繼續 */
 if(ONLINE)try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'])));w.onmessage=()=>{if(net&&net.host&&net.on&&performance.now()-(net.last||0)>200){let t=Math.min(1,(performance.now()-(net.bg||performance.now()-33))/1000);net.bg=performance.now();while(t>0){hostStep(Math.min(.033,t));t-=.033;G.ev.length=0;if(!net||!net.on)break}}else if(net)net.bg=performance.now()}}catch{}
 try{$('nm').value=localStorage.getItem('zero-passenger-name')||''}catch{}
-if(ONLINE)$('onl').onclick=()=>{room0();show('lobby');lm('')};else{const a=document.createElement('p');a.innerHTML=`連線版在這裡：<a href="${HOME}" style="color:var(--bile)">${HOME.slice(8,-1)}</a>`;$('onl').replaceWith(a)}
+/* 多人先不開放（作者 2026-12-25）：按鈕藏著，網址加 ?multi 才出來，測試用。舊的邀請連結還能進 */
+if(/[?&]multi\b/.test(location.search))$('onl').hidden=false;
+if(ONLINE)$('onl').onclick=()=>{room0();show('lobby');lm('')};else{const a=document.createElement('p');a.innerHTML=`連線版在這裡：<a href="${HOME}" style="color:var(--bile)">${HOME.slice(8,-1)}</a>`;if(!$('onl').hidden)$('onl').replaceWith(a)}
 $('mk').onclick=()=>connect(mkCode(),true);$('jn').onclick=()=>{const c=$('rc').value.trim().toUpperCase();/^[A-Z2-9]{4}$/.test(c)?connect(c,false):lm('房號是 4 碼英數字')};
 $('bk').onclick=()=>show('menu');$('st').onclick=hostStart;$('cl').onclick=()=>navigator.clipboard.writeText(location.origin+'/?room='+net.code).then(()=>lm('連結已複製'),()=>lm('複製失敗，直接報房號 '+net.code));
-newGame();ranks();show('menu');requestAnimationFrame(frame);$('sub').onsubmit=sendScore;loadBoard();
+newGame();ranks();show('menu');requestAnimationFrame(frame);$('sub').onsubmit=sendName;loadBoard();
 {const c=new URLSearchParams(location.search).get('room');if(ONLINE&&c&&/^[A-Z2-9]{4}$/i.test(c)){room0();show('lobby');$('rc').value=c.toUpperCase();lm('填好名字按「加入」')}}
 }
