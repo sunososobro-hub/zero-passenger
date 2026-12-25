@@ -136,7 +136,7 @@ async function loadPartmoor(game, opts = {}) {
 </script>
 <script>
 /* 共用零件：用哪一版由 partmoor 的 versions.json 決定，讀不到就用 pin 這一版 */
-loadPartmoor('zero-passenger',{pin:'a21bb1bac3fb6a4b4e97357a75a339cbb0c554a3',parts:['input','buttons','pause','quality','models','batch','indoor']})
+loadPartmoor('zero-passenger',{pin:'266706dd3da8a133b49d83f79cc4a136be9e110f',parts:['input','buttons','pause','quality','models','batch','crowd','indoor']})
   .then(()=>{const s=document.createElement('script');s.src='game.js';document.body.append(s)})
   .catch(()=>{const p=document.createElement('p');p.style.cssText='font-weight:900;color:#ffb3a7';p.textContent='載入失敗，可能是網路斷了，重新整理再試。';document.querySelector('#menu h1').after(p)});
 </script>
