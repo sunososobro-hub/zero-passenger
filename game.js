@@ -205,7 +205,7 @@ function finish(){const w=G.over==='win',l=left();let rec=false;
   if(w){rec=!times.length||G.t<times[0];times.push(G.t);times.sort((a,b)=>a-b);times=times.slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(times))}catch{}}
   $('eh').textContent=w?fmt(G.t):`跑掉 ${l} 個`;$('ep').textContent=w?(rec?'新紀錄。海妃號全船感染，直升機看了一眼就飛走了。':`全船感染。離最快紀錄還差 ${(G.t-times[0]).toFixed(1)} 秒。`):'直升機到了，活口被接走，明天你會上新聞。';
   $('es').innerHTML=`<dt>你咬的</dt><dd>${G.p.bites} 人</dd><dt>手下咬的</dt><dd>${PEOPLE-l-G.p.bites} 人</dd><dt>求救電話</dt><dd>打通 ${G.sos} 次</dd>`;
-  $('cp').textContent='複製成績';$('cp').onclick=()=>{const s=w?`零號乘客：我花 ${fmt(G.t)} 感染整艘船，親口咬了 ${G.p.bites} 個。`:`零號乘客：我讓 ${l} 個人跑了，丟臉。`;navigator.clipboard.writeText(s).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製')};
+  $('cp').textContent='複製成績';$('cp').onclick=()=>{const s=w?`《壞生蠔》我花 ${fmt(G.t)} 感染整艘船，親口咬了 ${G.p.bites} 個。`:`《壞生蠔》我讓 ${l} 個人跑了，丟臉。`;navigator.clipboard.writeText(s).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製')};
   ranks();show('end')}
 const pname=i=>net&&net.names[i]||'';
 function events(){const my=me().ctl,dead=undead(me());for(const e of G.ev){if(e.to!==undefined&&e.to!==my)continue;
@@ -327,7 +327,7 @@ $('pb').addEventListener('pointerdown',doBite);$('pq').addEventListener('pointer
 $('go').onclick=start;$('re1').onclick=start;$('re2').onclick=()=>net?show('lobby'):start();$('qt').onclick=$('lv').onclick=()=>quit('');$('res').onclick=()=>{pause.resume();show('play');if(!document.body.classList.contains('touch'))lock()};
 
 /* ---------- 連線：房主算，其他人送位置與動作 ---------- */
-const HOME='https://zero-passenger.sunososobro.workers.dev/',ONLINE=!/claude/.test(location.hostname)&&/^http/.test(location.protocol);
+const HOME='https://bad-oyster.sunososobro.workers.dev/',ONLINE=!/claude/.test(location.hostname)&&/^http/.test(location.protocol);
 const ST=['calm','flee','hide','down','zom','zero'],NC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',SNAP=1/12;
 const lm=t=>$('lm').textContent=t||'',clean=t=>String(t||'').replace(/\s+/g,' ').trim().slice(0,10)||'乘客';
 function quit(why){const n=net;net=null;if(n){n.ws.onclose=null;try{n.ws.close()}catch{}}
@@ -391,7 +391,7 @@ function netTick(dt){net.last=performance.now();net.host?hostStep(dt):guestStep(
 function netEnd(d){$('slit').style.display='none';
   $('eh').textContent=d.w?'全船感染':`${d.l} 人獲救`;$('ep').textContent=d.w?`殭屍贏了，花了 ${fmt(d.T)}。`:'直升機到了，活人贏了。';$('es').textContent='';$('rank2').textContent='';
   for(const r of d.rows){const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=r.n;b.textContent=(r.z?'零號病人':r.ok?'活到最後':r.T===null?'殭屍':`撐了 ${fmt(r.T)}`)+(r.b?`，咬了 ${r.b} 個`:'');$('es').append(a,b)}
-  $('cp').onclick=()=>navigator.clipboard.writeText(`零號乘客：${$('eh').textContent}\n`+d.rows.map(r=>`${r.n}　${r.z?'零號病人':r.ok?'活到最後':r.T===null?'殭屍':'撐了 '+fmt(r.T)}　咬 ${r.b}`).join('\n')).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製');$('cp').textContent='複製成績';show('end')}
+  $('cp').onclick=()=>navigator.clipboard.writeText(`《壞生蠔》${$('eh').textContent}\n`+d.rows.map(r=>`${r.n}　${r.z?'零號病人':r.ok?'活到最後':r.T===null?'殭屍':'撐了 '+fmt(r.T)}　咬 ${r.b}`).join('\n')).then(()=>$('cp').textContent='已複製',()=>$('cp').textContent='這裡不給複製');$('cp').textContent='複製成績';show('end')}
 /* 房主切到別的分頁時，用 Worker 計時讓遊戲繼續 */
 if(ONLINE)try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'])));w.onmessage=()=>{if(net&&net.host&&net.on&&performance.now()-(net.last||0)>200){let t=Math.min(1,(performance.now()-(net.bg||performance.now()-33))/1000);net.bg=performance.now();while(t>0){hostStep(Math.min(.033,t));t-=.033;G.ev.length=0;if(!net||!net.on)break}}else if(net)net.bg=performance.now()}}catch{}
 try{$('nm').value=localStorage.getItem('zero-passenger-name')||''}catch{}

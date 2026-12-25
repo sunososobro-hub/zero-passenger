@@ -15,3 +15,4 @@
 - 燈光開場時逐格算好乘進零件（`lit`），不要加即時燈，手機會跑不動。
 - 人物：`whoIs` 決定誰長哪樣，`act` 決定做什麼動作，骨架和遠近版本由 partmoor 的 `crowd` 管。模型和動作（`people_clips`）在 meshmoor；載不到就留著方塊人，所以兩套都要能動。
 - 零號病人開場跟其他乘客長得一樣，不要給他專屬造型，連線時會穿幫。
+- 遊戲叫「壞生蠔 Bad Oyster」（原名零號乘客，因為太容易撞名而改）。倉庫、模型庫資料夾、紀錄的存檔名仍是 `zero-passenger`，不要改，改了玩家紀錄和模型會不見。舊網址 `zero-passenger.sunososobro.workers.dev` 跑同一份 `worker.js`，只負責轉到新網址；改 `worker.js` 只要部署 `bad-oyster`。
