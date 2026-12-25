@@ -2,7 +2,8 @@
 import {fileURLToPath as _f} from 'node:url';import fs from 'node:fs';
 const HOME=process.env.REPOS||_f(new URL('../..',import.meta.url)).replace(/\/$/,'');let s=fs.readFileSync(HOME+'/zero-passenger/tools/play.mjs','utf8');s=s.slice(0,s.indexOf('let i=0;for(const v of views)'));
 s+=`
-await p.evaluate(()=>{T3.start();window.now=performance.now();window.fr=k=>{for(let i=0;i<k;i++){now+=1000/60;T3.frame(now)}}});
+await p.waitForFunction('window.flipReady',null,{timeout:120000}).catch(()=>console.log('翻開用的模型沒載完'));
+await p.evaluate(()=>{T3.start();window.now=performance.now();const real=T3.R.render.bind(T3.R);T3.R.render=(...a)=>{if(window.shoot)real(...a)};window.fr=k=>{for(let i=0;i<k;i++){window.shoot=i===k-1;now+=1000/60;T3.frame(now)}}});
 for(const v of views){const[k,who,ts,id='2',nth='0']=v.split(':');
  await p.evaluate(({k,who,id,nth})=>{G.over=null;G.limit=9999;for(const n of G.n){n.st='calm';n.x=n.z=-50;n.ctl=99;n.mv=0;n.spot=null;n.down=0;n.phone=null}const l=G.spots.filter(s=>s.k===k);const s=l[+nth];for(const q of G.spots){q.who=null;q.flip=-1}
   if(+who){const n=G.n[+id];n.st='hide';n.spot=s;s.who=n;n.x=s.X;n.z=s.Z;n.hide=99;n.cough=99}

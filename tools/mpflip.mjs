@@ -8,7 +8,7 @@ const A=await mk('A'),B=await mk('B');await A.click('#onl');await A.fill('#nm','
 const snap=p=>p.evaluate(()=>({flip:G.spots.flatMap((s,i)=>s.flip>=0?[[i,+s.flip.toFixed(2)]]:[]),down:G.n.filter(n=>n.st==='down').length,busy:+(T3.me().busy||0).toFixed(2),bites:T3.me().bites}));
 const zeroIsA=await A.evaluate(()=>T3.me()===G.p),Z=zeroIsA?A:B,O=zeroIsA?B:A;console.log('零號是',zeroIsA?'房主':'客人');
 const spin=()=>A.evaluate(()=>{for(const n of G.n)if(n.ctl===null){n.think=1e9;n.st='calm';n.wait=1e9;n.path=null}});await spin();
-for(const[k,full]of[['table',1],['closet',0],['bed',1]]){
+for(const[k,full]of[['table',1],['closet',0],['bed',1],['trash',1],['cabin',0],['hedge',1]]){
  const ang=await A.evaluate(([k,full])=>{const s=G.spots.find(s=>s.k===k&&!s.who);if(full){const n=G.n.find(n=>n.ctl===null&&n.st==='calm');n.st='hide';n.spot=s;s.who=n;n.x=s.X;n.z=s.Z;n.hide=n.cough=99}G.p.x=cc(s.ax);G.p.z=cc(s.ay);G.p.ep++;return Math.atan2(s.X-cc(s.ax),s.Z-cc(s.ay))},[k,full]);
  await Z.waitForTimeout(900);await Z.evaluate(a=>{T3.yaw=a},ang);await Z.waitForTimeout(300);await Z.keyboard.press('Space');
  for(const t of[250,250,400,1000]){await Z.waitForTimeout(t);console.log(k,full?'有人':'空的','翻的人',JSON.stringify(await snap(Z)),'另一個人',JSON.stringify(await snap(O)))}}

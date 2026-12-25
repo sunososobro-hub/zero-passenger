@@ -3,7 +3,7 @@ const DW=56,DH=23,DECKS=4,W=DW,H=DH*DECKS,C=1.6,PEOPLE=50,LIMIT=420,SOS_CUT=40;
 /* 殭屍一律比逃跑的人慢；玩家靠撲咬補最後一段 */
 const SPEED={player:3.3,run:4.1,tired:3.45,walk:1.3,zom:2.75,prowl:1.8},POUNCE={speed:8,time:.2,miss:1.5};
 /* 翻躲藏點（秒）：bite 那一刻才判定裡面有沒有人，翻的人到那時才能動；shut 開始關，end 關好 */
-const FLIP={bite:.65,shut:1.15,end:1.5},FLIPS=new Set(['closet','wardrobe','bed','table']); // 還沒做翻開畫面的種類先照舊，一按就判定
+const FLIP={bite:.65,shut:1.15,end:1.5};
 const FLOOR=0,WALL=1,LOW=2,TALL=3,CLIMB=4,HOLE=5; // CLIMB：陽台隔板，活人翻得過、殭屍不行。HOLE：挑高、泳池，過不去但看得過去
 /* 四層甲板上下疊在同一張格子圖：第 d 層佔第 d*DH 到 d*DH+22 列。DECKY 是地板高度（公尺） */
 const DECKN=['員工層','大街','客房層','頂樓'],DECKY=[0,3.6,7.6,11.6],OFF=DH*C;
@@ -106,6 +106,12 @@ for(const x of[48,51])spot('table',x,17,x,16);
 block(47,4,50,7,LOW); // 滑水道
 block(47,9,48,13,HOLE); // 按摩池
 
+/* 加的躲藏點（種類,x,y,往哪邊站）：每層都有，擺在本來空著的地方 */
+const HI=new Set(['duct','board','cabin','hedge']),more=(d,l)=>{D=d;for(const[k,x,y,a,b]of l)spot(k,x,y,x+a,y+b,HI.has(k)?1:0)};
+more(0,[['trash',8,12,0,-1],['trash',29,12,0,-1],['trash',45,12,0,-1],['duct',43,14,0,1],['duct',30,14,0,1],['duct',45,3,0,1],['duct',52,3,0,1],['luggage',13,10,0,1],['luggage',33,10,0,1]]);
+more(1,[['board',22,7,0,1],['board',36,15,0,-1],['board',49,2,0,1],['board',49,20,0,-1],['piano',39,19,-1,0],['piano',8,13,0,1],['luggage',29,7,0,1],['luggage',20,15,0,-1],['luggage',32,15,0,-1],['hedge',25,9,0,-1],['hedge',31,13,0,1],['trash',17,21,0,-1],['hedge',8,9,0,-1]]);
+more(2,[['luggage',15,7,0,1],['luggage',27,7,0,1],['luggage',39,7,0,1],['luggage',19,15,0,-1],['luggage',35,15,0,-1],['piano',8,15,0,-1],['hedge',9,7,0,1],['hedge',47,14,0,-1],['board',49,8,0,1]]);
+more(3,[['cabin',11,9,1,0],['cabin',11,13,1,0],['cabin',22,8,0,-1],['cabin',38,6,0,1],['hedge',31,17,0,1],['hedge',34,18,0,-1],['hedge',46,4,-1,0],['trash',46,16,0,-1],['luggage',8,7,0,1],['luggage',8,15,0,-1]]);
 /* 樓梯放最後，會蓋掉路上的東西 */
 D=0;stair(5,11,11,-1);stair(50,11,11,1);
 D=1;stair(17,10,12,-1,1);stair(38,10,12,1,1);
@@ -274,8 +280,7 @@ function bite(p){if(p.cd>0||G.over)return;p.cd=.5;const a=aim(p);ev('lunge',p);
   if(!a){if(p.slow<=0){p.dash=POUNCE.time+.1;p.cd=POUNCE.miss}return}
   if(a.k==='n')infect(a.o,p);
   else if(a.k==='d')hitDoor(a.o);
-  else{const s=a.o;if(!FLIPS.has(s.k)){s.shake=.5;found(s,p);return}
-    if(s.flip>=0)return;s.flip=0;s.by=p;p.busy=FLIP.bite;p.cd=FLIP.bite+.15;p.dash=0;ev('flip',{x:s.X,z:s.Z},{s:s.k})}}
+  else{const s=a.o;if(s.flip>=0)return;s.flip=0;s.by=p;p.busy=FLIP.bite;p.cd=FLIP.bite+.15;p.dash=0;ev('flip',{x:s.X,z:s.Z},{s:s.k})}}
 const found=(s,p)=>{if(s.who)infect(s.who,p);else ev('empty',{x:s.X,z:s.Z},{to:p.ctl})};
 function flips(dt){for(const s of G.spots)if(s.flip>=0){const was=s.flip;s.flip+=dt;
   if(was<FLIP.bite&&s.flip>=FLIP.bite){const p=s.by;s.by=null;if(p&&p.ctl!==null&&undead(p))found(s,p)}
