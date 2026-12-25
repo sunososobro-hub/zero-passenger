@@ -1,15 +1,8 @@
 # 下一步
 
-## 等上線（2026-12-25）
+## 已上線（2026-12-25）
 
-躲藏點全部做好：28 種、173 個，每種都真的打開、看得到裡面的人。分支：這裡 `flip-open`，meshmoor `cruise-hide`，PR 是這裡的 #5 和 meshmoor 的 #83。上線前先問作者，順序：
-
-1. 把 meshmoor 的 `cruise-hide` 合進 main，等 R2 複製完。
-2. 把 meshmoor 的 `games/zero-passenger/version.json` 換成合完的那個 commit。清單會同時寫新舊資料夾名字（`tools/r2/moved.json`），`game.js` 的 `folder` 不用改。
-3. 把這裡的 `flip-open` 合進 main。
-4. 開正式站看一眼，每層翻兩三個。
-
-2 和 3 中間幾分鐘順序對不上也能玩：沒有的模型先用方塊。
+28 種、173 個躲藏點都能翻開。模型版本要換回去：meshmoor 的 `games/zero-passenger/version.json` 用 `e3f9aa911a293da07749978aadc468e7cd16a08d`。
 
 ## 作者還沒決定的
 

@@ -284,8 +284,8 @@ const peekBite=()=>peek.got?ease(FLIP.bite,.76,peek.t)*(1-ease(.95,1.15,peek.t))
 function peekView(dt){if(!peek)return 0;peek.t+=dt;const k=ease(0,.26,peek.t)*(1-ease(.95,1.3,peek.t));if(peek.t>1.3){peek=null;return 0}
   const d=lidOf(peek.i);lidPoint(peek.i,d.eye,pv);lidPoint(peek.i,d.at,pt);const x=pt.x-pv.x,y=pt.y-pv.y,z=pt.z-pv.z;
   cam.position.lerp(pv.lerp(pt,.28*peekBite()),k);cam.rotation.x+=(Math.atan2(y,Math.hypot(x,z))-cam.rotation.x)*k;cam.rotation.y+=near(cam.rotation.y,Math.atan2(x,z)+Math.PI)*k;return k}
-const HAND={pull:(s,o)=>[s*(.07+.5*o),-.16+.02*o,-.62+.1*o,.1,-s*.25*o],lift:(s,o,wide)=>[s*(.22+(wide?.12:.05)*o),-.36+.33*o,-.6,.1+.85*o,s*.1],up:(s,o)=>[s*(.2+.2*o),-.34+.2*o,-.55,.1+.6*o,s*.1],
-  side:(s,o)=>[-.12+.5*o+s*.09,-.2+.03*o,-.6,.15,-.35*o],side1:(s,o)=>[.2-.55*o+s*.09,-.2+.03*o,-.6,.15,.35*o],pull1:(s,o)=>s>0?[.26,-.42,-.5,.12,.1]:[-.02+.42*o,-.16,-.6,.12,-.3*o],lean:(s,o)=>[s*(.24+.12*o),-.3+.02*o,-.5,-.15,s*.2]};
+const HAND={pull:(s,o)=>[s*(.07+.5*o),-.16+.02*o,-.62+.1*o,.1+.6*o,-s*.25*o],lift:(s,o,wide)=>[s*(.22+(wide?.12:.05)*o),-.36+.33*o,-.6,.1+.85*o,s*.1],up:(s,o)=>[s*(.2+.2*o),-.34+.2*o,-.55,.1+.6*o,s*.1],
+  side:(s,o)=>[-.12+.5*o+s*.09,-.2+.03*o,-.6,.75,-.35*o],side1:(s,o)=>[.2-.55*o+s*.09,-.2+.03*o,-.6,.75,.35*o],pull1:(s,o)=>s>0?[.26,-.42,-.5,.12,.1]:[-.02+.42*o,-.16,-.6,.8,-.3*o],lean:(s,o)=>[s*(.24+.12*o),-.3+.02*o,-.5,-.15,s*.2]};
 function peekHands(k){const d=lidOf(peek.i),o=openness(peek.t),flip=d.hand[0]==='s'?bedSide(peek.i):1;for(const g of hands){const a=HAND[d.hand](g.s*flip,o,d.look);if(flip<0){a[0]*=-1;a[4]*=-1}
     g.position.x+=(a[0]-g.position.x)*k;g.position.y+=(a[1]-g.position.y)*k;g.position.z+=(a[2]-g.position.z)*k;g.rotation.x+=(a[3]-g.rotation.x)*k;g.rotation.y+=(a[4]-g.rotation.y)*k;
     const b=k*peekBite();g.position.x+=(g.s*.13-g.position.x)*b;g.position.y+=(-.25-g.position.y)*b;g.position.z+=(-.6-g.position.z)*b;g.rotation.x+=(.3-g.rotation.x)*b;g.rotation.y+=(g.s*.15-g.rotation.y)*b}}
