@@ -11,8 +11,9 @@
 - 走樓梯不跳位置：`portal` 把樓梯頂那格接到上一層同一個位置，`heightAt` 給高度。樓梯兩側和背面要是實心，不然會從旁邊被傳走。
 - 船和家具的模型在 meshmoor，版本看它的 `games/zero-passenger/version.json`；`game.js` 的 `KIT` 是「地圖上的東西 → 零件」對照表，`FB` 是抓不到模型時的方塊。
 - 操作、暫停、自動畫質、載模型（R2）、批次繪圖、室內燈光都用 partmoor 的零件，開頁時線上載入；要改去 partmoor 改，不要在這裡重寫。`index.html` 裡的 `loadPartmoor` 是複製品，`pin` 是讀不到版本檔時用的那一版。
-- 模型用檔名找（`store.load('round_table')`），不寫資料夾，meshmoor 搬家不會壞。
+- 模型用檔名找（`store.load('round_table')`），不寫細分的資料夾；但 `createModelStore` 的 `folder`（題材那層）和 `store.texture` 的 `tex/` 會跟著 meshmoor 搬家壞掉，換版本前先看 `docs/next.md`。
 - 燈光開場時逐格算好乘進零件（`lit`），不要加即時燈，手機會跑不動。
 - 人物：`whoIs` 決定誰長哪樣，`act` 決定做什麼動作，骨架和遠近版本由 partmoor 的 `crowd` 管。模型和動作（`people_clips`）在 meshmoor；載不到就留著方塊人，所以兩套都要能動。
 - 零號病人開場跟其他乘客長得一樣，不要給他專屬造型，連線時會穿幫。
 - 遊戲叫「壞生蠔 Bad Oyster」（原名零號乘客，因為太容易撞名而改）。倉庫、模型庫資料夾、紀錄的存檔名仍是 `zero-passenger`，不要改，改了玩家紀錄和模型會不見。舊網址 `zero-passenger.sunososobro.workers.dev` 跑同一份 `worker.js`，只負責轉到新網址；改 `worker.js` 只要部署 `bad-oyster`。
+- 下一步要做什麼、測試工具怎麼跑：`docs/next.md`。
