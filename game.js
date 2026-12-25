@@ -311,7 +311,7 @@ const pid=()=>{let v='';try{v=localStorage.getItem(PID)||''}catch{}if(!/^[0-9a-f
 function drawBoard(d,me){board=d;for(const[box,list,note]of[['bd','bdl','bdn'],['bd2','bdl2','bdn2']]){$(box).hidden=false;$(list).textContent='';
     d.top.slice(0,me?20:10).forEach((r,i)=>{const li=document.createElement('li');if(me===i+1)li.className='me';for(const t of[i+1,r.name||'匿名',fmt(r.ms/1000)]){const s=document.createElement('span');s.textContent=t;li.append(s)}$(list).append(li)});
     $(note).textContent=!d.total?'還沒有人上榜，第一名空著。':`共 ${d.total} 人上榜`}}
-const loadBoard=()=>ONLINE&&api('top').then(d=>drawBoard(d)).catch(()=>{});
+const loadBoard=()=>ONLINE?api('top').then(d=>drawBoard(d)).catch(()=>{if(!board)$('bdn').textContent='榜讀不到，重新整理再試。'}):$('bd').hidden=true;
 /* 贏了馬上記一筆匿名的，再問要不要留名：不管他按什麼，成績都在 */
 function askName(won){$('sub').hidden=true;$('sm').textContent='';$('bd2').hidden=!board;if(board)drawBoard(board);if(won&&ONLINE&&run)sendScore();else loadBoard()}
 async function sendScore(){const s=run,ms=Math.round(s.t*1000);$('sm').textContent='記錄中';
