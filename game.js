@@ -75,7 +75,7 @@ for(let x=20;x<=37;x+=4)for(const y of[9,14])item('column',1,x*C,DECKY[1],y*C,0,
 for(const d of[1,2])item('elevator_door',d,11*C-.04,DECKY[d],cc(11),-Math.PI/2,[1,HTS[d]/3.4,1]);
 for(let i=0;i<34;i++){const c=free[(i*379+57)%free.length],r=room[I(c[0],c[1])];if([7,17,18,1,20].includes(r)){const d=c[1]/DH|0;item('dropped_luggage',d,cc(c[0])+((i*7)%5-2)*.12,DECKY[d],cc(c[1])-d*OFF+((i*11)%5-2)*.12,i*1.7)}}
 /* 家具：k → [零件, 靠牆往後推多少, 縮放] */
-const KIT={closet:['wardrobe',.38],wardrobe:['wardrobe',.38],shower:['shower_stall_mid',.12],locker:['staff_locker',.5],cupboard:['kitchen_cupboard',.42],counter:['kitchen_counter',0],table:['round_table_mid',0],crate:['prop_trunk_mid',.1],crates:['cargo_crates',0],cage:['roll_cage_mid',.1],laundry:['laundry_cart_mid',.1],
+const KIT={closet:['wardrobe',.38],wardrobe:['wardrobe',.38],trash:['trash_cart',.1],duct:['air_duct',.3],luggage:['luggage_pile',0],board:['ad_board',0],piano:['grand_piano',0],hedge:['hedge_box',0],cabin:['beach_cabin',.1],shower:['shower_stall_mid',.12],locker:['staff_locker',.5],cupboard:['kitchen_cupboard',.42],counter:['kitchen_counter',0],table:['round_table_mid',0],crate:['prop_trunk_mid',.1],crates:['cargo_crates',0],cage:['roll_cage_mid',.1],laundry:['laundry_cart_mid',.1],
   rack:['costume_rack_mid',0],curtain:['stage_curtain_mid',.3,1.15],seat:['theatre_seat_mid',.1,1.15],flat:['stage_flat_mid',0],screen:['folding_screen_mid',0],buffet:['buffet_table_mid',0],slot:['slot_machine_mid',.2,1.15],roulette:['roulette_table',0],bar:['bar_counter',0],shelf:['bar_shelf',.5],vitrine:['display_case',0],bookcase:['bookcase',.3],
   plant:['potted_palm_mid',0,1.3],kiosk:['round_planter',0],planter:['planter_tree',0],lounger:['sun_lounger',.2],towel:['towel_cart',0],washer:['washing_machine',.3],bed:['double_bed_mid',0],lifeboat:['lifeboat',.15],engine:['engine_block',0],divider:['balcony_divider',0]};
 const pil=new Map(props.filter(p=>p.k==='pillow').map(p=>[I(p.x,p.y),1])),spotI=[];
@@ -83,10 +83,11 @@ const place=(k,x,y,fx,fy)=>{const q=KIT[k];if(!q)return -1;const d=y/DH|0,s=q[2]
   if(k==='bed'){const u=pil.has(I(x,y-1));ry=u?0:Math.PI;Z+=u?-.95:.95}if(k==='lifeboat')ry+=Math.PI/2;if(k==='divider')ry=Math.PI/2;if(k==='engine')X+=.8;
   return item(q[0],d,X,DECKY[d],Z,ry,[s,s,s])};
 for(const p of props)if(p.k!=='pillow'&&p.k!=='boat'&&!(p.k==='engine'&&p.dx===1))place(p.k,p.x,p.y,p.dx||0,p.dy===undefined?1:p.dy);
-spotDefs.forEach((s,i)=>spotI[i]=place(s.k,s.x,s.y,Math.sign(s.ax-s.x),Math.sign(s.ay-s.y)));
+const SKIRT={bed:'bed_skirt_mid',roulette:'roulette_skirt_mid',lounger:'lounger_towel_mid'},skirtI=[],spotAt=new Map(spotDefs.map((s,i)=>[I(s.x,s.y),i])); // skirtI：床裙、賭桌布、躺椅毛巾。這幾種只有布會動，家具本身不用換
+spotDefs.forEach((s,i)=>{spotI[i]=place(s.k,s.x,s.y,Math.sign(s.ax-s.x),Math.sign(s.ay-s.y));const sk=SKIRT[s.k];if(sk){const b=batch.items[spotI[i]];skirtI[i]=item(sk,b.d,b.x,b.y,b.z,b.turn)}});
 /* 頂著用的方塊：[寬,高,深,顏色,底離地] */
 const FB={wall_crew:[1.6,3.4,.04,'#cdd0ca'],wall_tile:[1.6,3.4,.04,'#ded6c4'],wall_cream:[1.6,3.4,.04,'#d9ccaf'],wall_cream_rail:[1.6,3.4,.04,'#d9ccaf'],wall_mahogany:[1.6,3.4,.04,'#5c2418'],wall_deck:[1.6,3.4,.04,'#cfc8b6'],gallery_edge:[1.6,1.6,.1,'#b9904a',-.6],balcony_railing_mid:[1.6,1.1,.08,'#b9904a'],skylight:[8,.1,4.8,'#f0d79a'],swimming_pool:[11.2,.5,11.2,'#3aa8b4'],helipad:[9,.02,9,'#8a8a80'],
-  grand_stair:[4.8,.1,6.4,'#8a1a26'],service_stair:[1.5,.1,6.4,'#555'],funnel:[6,13,8,'#e6dfcc'],water_slide:[5,9,5,'#1f6a70'],hot_tub:[3,.7,3,'#8f6238'],curb:[1.6,.45,1.6,'#cfc4b0'],roof:[11.4,.12,8.2,'#cfc8b6'],double_bed_mid:[1.6,.7,2.1,'#8c2030'],tube_lamp:[1.2,.1,.15,'#eef6ff',-.15],chandelier:[.8,.4,.8,'#ffdf9c',-1],ceiling_lamp_mid:[.5,.1,.5,'#ffe2a6',-.1],pipe_rack:[1.6,.15,2.4,'#8c8f8c',-.25],lamp_post:[.1,2.6,.1,'#8f6238'],column:[.4,3.4,.4,'#e0d8c8'],dropped_luggage:[.6,.4,.2,'#6b3d20'],round_table_mid:[1.6,.85,1.6,'#eee6d6'],lifeboat:[1.6,1.2,4.6,'#d8622a',1.2]};
+  grand_stair:[4.8,.1,6.4,'#8a1a26'],service_stair:[1.5,.1,6.4,'#555'],funnel:[6,13,8,'#e6dfcc'],water_slide:[5,9,5,'#1f6a70'],hot_tub:[3,.7,3,'#8f6238'],curb:[1.6,.45,1.6,'#cfc4b0'],roof:[11.4,.12,8.2,'#cfc8b6'],double_bed_mid:[1.6,.36,2.1,'#8c2030',.34],bed_skirt_mid:[1.5,.34,1.96,'#e6dfd2'],roulette_skirt_mid:[1.46,.72,.92,'#7c1424'],lounger_towel_mid:[.84,.46,1.34,'#dfe6dc'],sun_lounger:[.84,.1,1.9,'#a9794c',.4],hedge_box:[1.5,1.8,.6,'#4c6b35'],beach_cabin:[1.4,2.4,1.3,'#8fb09a'],air_duct:[1.3,3.2,.9,'#8c9296'],ad_board:[1.3,2.1,.2,'#5c2418'],grand_piano:[1.5,.95,1.3,'#16110f'],trash_cart:[1.2,1.1,.8,'#2f4a38'],luggage_pile:[1.45,1.2,.5,'#6b3d20'],wardrobe:[1.5,2.2,.72,'#5c2418'],tube_lamp:[1.2,.1,.15,'#eef6ff',-.15],chandelier:[.8,.4,.8,'#ffdf9c',-1],ceiling_lamp_mid:[.5,.1,.5,'#ffe2a6',-.1],pipe_rack:[1.6,.15,2.4,'#8c8f8c',-.25],lamp_post:[.1,2.6,.1,'#8f6238'],column:[.4,3.4,.4,'#e0d8c8'],dropped_luggage:[.6,.4,.2,'#6b3d20'],round_table_mid:[1.6,.85,1.6,'#eee6d6'],lifeboat:[1.6,1.2,4.6,'#d8622a',1.2]};
 const ONLYBOX=new Set(['curb','roof']);
 /* 先全部用方塊擺好，馬上能玩 */
 const M=new T.Matrix4(),boxOf=n=>{const b=FB[n]||[1.2,1.1,1,'#7b4a2a'],g=new T.BoxGeometry(b[0],b[1],b[2]);g.translate(0,b[1]/2+(b[4]||0),/^wall|^shop/.test(n)?b[2]/2:0);if(n.endsWith('_stair'))g.applyMatrix4(new T.Matrix4().makeShear?new T.Matrix4().set(1,0,0,0,0,1,-4/6.4,2,0,0,1,0,0,0,0,1):M);return[{geometry:g,material:new T.MeshStandardMaterial({color:lin(b[3]),roughness:.8})}]};
@@ -111,6 +112,11 @@ for(const s of stairs){const z=cc((s.a+s.b)/2)-s.d*OFF,ry=s.s>0?-Math.PI/2:Math.
   const q=sign('↓ '+DECKN[s.d],s.d+1,cc(s.x+s.s*3)+s.s*(C/2-.05),DECKY[s.d+1]+(s.d===2?1.3:s.grand?3.2:2.75),z,ry+Math.PI,1.5);if(s.d===2)q.position.z+=1.5}
 for(const y of[8.5,13.5])for(const[t,x,ry]of[['自助餐廳',11.5,Math.PI/2],['賭場',43.5,-Math.PI/2]])sign(t,1,x===11.5?12*C+.1:44*C-.1,DECKY[1]+2.95,cc(y),ry,2);
 sign('電梯維修中',1,11*C-.2,DECKY[1]+1.6,cc(11),-Math.PI/2,.9);sign('電梯維修中',2,11*C-.2,DECKY[2]+1.6,cc(11),-Math.PI/2,.9);
+/* 門、蓋子這些拆開的零件，平常不動時跟本體合成一塊，少畫好幾次；翻開時用的是另一份沒合的 */
+function joined(parts){const by=new Map();for(const p of parts){const a=p.geometry.attributes,k=p.material.uuid+Object.keys(a).sort().map(n=>n+a[n].itemSize+a[n].array.constructor.name)+!!p.geometry.index;by.has(k)?by.get(k).push(p):by.set(k,[p])}
+  return[...by.values()].map(l=>{if(l.length<2||!l[0].geometry.index)return l;const g=new T.BufferGeometry(),G0=l.map(p=>p.geometry);let at=0;
+    for(const n in G0[0].attributes){const b=G0.map(q=>q.attributes[n]);if(b.some(x=>x.isInterleavedBufferAttribute))return l;const out=new b[0].array.constructor(b.reduce((t,x)=>t+x.array.length,0));let o=0;for(const x of b){out.set(x.array,o);o+=x.array.length}g.setAttribute(n,new T.BufferAttribute(out,b[0].itemSize,b[0].normalized))}
+    const ix=[];for(const q of G0){for(const i of q.index.array)ix.push(i+at);at+=q.attributes.position.count}g.setIndex(ix);return[{geometry:g,material:l[0].material}]}).flat()}
 /* 載入真的零件，一種好了就換一種 */
 let ship=null;const S2=new T.Scene();
 const LAMPY=/^(Lamp|Tube|Skylight)$/;
@@ -120,14 +126,17 @@ const LAMPY=/^(Lamp|Tube|Skylight)$/;
   for(const k in surfM)store.texture('tex/'+TX[k][0]+'.jpg').then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;surfM[k].map=t;surfM[k].color.set({carpet:'#b9a3a0',marble:'#c9bfae',crewceil:'#777b7b'}[k]||'#fff').convertSRGBToLinear();surfM[k].needsUpdate=true}).catch(()=>{});
   const load=n=>store.load(n),same=m=>{m.vertexColors=true;return store.shared(m)};
   load('ocean_liner').then(g=>{ship=g;ship.traverse(o=>{if(o.isMesh){o.material.vertexColors=true;if(/Lamp|Facade|Band|Pool|Tube/.test(o.material.name))o.material.emissiveIntensity=9}});S2.background=new T.Color('#050a12');const k=mkSky();k.sea.position.y=0;S2.add(k,ship,new T.HemisphereLight('#8fb0dc','#2a3a4a',.6));const mo=new T.DirectionalLight('#a9c4ea',.32);mo.position.set(200,220,140);S2.add(mo);S2.environment=S.environment;S2.traverse(o=>{if(o.material&&o.material.envMapIntensity!==undefined&&o!==k.sea)o.material.envMapIntensity=.16})}).catch(()=>{});
-  const jobs=batch.names().filter(n=>!ONLYBOX.has(n)).map(n=>async()=>batch.build(n,store.parts(await load(n))));
+  const jobs=batch.names().filter(n=>!ONLYBOX.has(n)).map(n=>async()=>batch.build(n,joined(store.parts(await load(n)))));
   jobs.push(async()=>{for(const[n,want]of[['cabin_door',d=>!d.glass&&d.y>=DH],['balcony_door',d=>d.glass],['watertight_door',d=>d.y<DH]]){const s=await load(n);doorDefs.forEach((d,i)=>{if(!want(d))return;const g=doorM[i],c=s.clone();if(d.y>=DH)c.scale.x=1.33;while(g.children.length)g.remove(g.children[0]);const h=HTS[d.y/DH|0];
       c.traverse(o=>{if(o.isMesh){const m=o.material=same(o.material).clone();m.color.multiply(new T.Color(...g.light));if(o.name!=='body')g.leaf=o}});g.leafY=g.leaf.rotation.y;g.add(c);if(d.y>=DH)box(g,new T.MeshStandardMaterial({color:lin('#4a1d12').multiply(new T.Color(...g.light)),roughness:.6}),0,(h+2.25)/2,0,C,h-2.25,.12)})}});
+  const flipJob=n=>async()=>{const g=await load(n);g.traverse(o=>{if(o.isMesh)o.material=same(o.material)});flipSrc[n]=g},first=['wardrobe','wardrobe_clothes','round_table','bed_skirt'];jobs.push(...first.map(flipJob));
   jobs.push(async()=>{const s=await load('emergency_phone_mid');phoneM.forEach(g=>{g.box.visible=false;const c=s.clone();c.position.y=0;const b=new T.Box3().setFromObject(c);if(b.max.y<1)c.position.y=1.5-(b.max.y+b.min.y)/2;g.add(c)})});
   await PM.runJobs(jobs);for(const i of batch.items)if(EXTRA.test(i.name))for(const m of i.set.meshes)m.visible=lite===0;
   await dress(store).catch(e=>console.warn('人物載不到，先用方塊人',e));
   // 先熱身：四層都編譯一次、貼圖先傳上去，之後走到新的一層才不會頓
-  const was=[...decks,...inner].map(g=>[g,g.visible]);was.forEach(([g])=>g.visible=true);R.compile(S,cam);S.traverse(o=>{const m=o.material;if(m&&m.map&&m.map.image)R.initTexture(m.map)});was.forEach(([g,v])=>g.visible=v);if(crowd)for(const h of handM)if(h.dead)h.visible=false;window.shipReady=true})().catch(e=>console.warn('模型庫連不上，先用方塊',e));
+  const warm=['wardrobe','table','bed'].map(k=>lidTake(spotDefs.findIndex(s=>s.k===k)));
+  const was=[...decks,...inner].map(g=>[g,g.visible]);was.forEach(([g])=>g.visible=true);R.compile(S,cam);S.traverse(o=>{const m=o.material;if(m&&m.map&&m.map.image)R.initTexture(m.map)});was.forEach(([g,v])=>g.visible=v);warm.forEach(lidGive);if(crowd)for(const h of handM)if(h.dead)h.visible=false;window.shipReady=true;
+  await PM.runJobs([...new Set(Object.values(LIDS).map(d=>d.model))].filter(n=>n&&!first.includes(n)).map(flipJob),{atOnce:2});window.flipReady=true})().catch(e=>console.warn('模型庫連不上，先用方塊',e));
 
 /* 角色 */
 const sk0=['#f0c39c','#d99e74','#a86d48','#f6d3b3'],cl=['#d8432f','#2f7f8c','#e5a93a','#f1e7d5','#6b3b74','#3c6b45','#d9738a','#33506e'],hr=['#2a1712','#5a3420','#b98a4a','#d9d3c8','#7a2a1a'];
@@ -152,7 +161,7 @@ const ppl=[];for(let i=0;i<=PEOPLE;i++){
   q.leg=[-1,1].map(s=>add(b,gL,w?skin:crew?navy:HR[(i+1)%2?0:4],s*.11,.8,0));if(w)q.skin.push(...q.leg);
   const sh=q.sh=add(o,gSh,shM,0,.02,0);sh.rotation.x=-Math.PI/2;
   q.sc=new T.Sprite(scentM);q.sc.renderOrder=9;q.sc.visible=false;S.add(q.sc);
-  o.scale.setScalar(.94+(i*37%11)/70);S.add(o);ppl.push(q)}
+  q.size=.94+(i*37%11)/70;o.scale.setScalar(q.size);S.add(o);ppl.push(q)}
 /* 殭屍：皮膚螢光綠、衣服頭髮全變髒黑綠，遠看和背影都認得出來 */
 const Zglow=L('#8fe03a',{emissive:lin('#4f9a12')}),Zrag=L('#26301f');
 function skinTo(q,z){if(q.a){q.a.wear(z?q.night:q.day);q.z=z;return}q.b.traverse(o=>{if(!o.isMesh||o===q.mouth)return;o.userData.m=o.userData.m||o.material;o.material=!z?o.userData.m:q.eyes.includes(o)?zeye:q.skin.includes(o)?Zglow:Zrag});
@@ -180,6 +189,106 @@ function act(q,n,z,i,dt,far){
   const l=lit(n.x,n.z-deckOf(n.z)*OFF,deckOf(n.z)),k=z?1.15:1;a.tint(Math.min(1.5,.12+l[0]*k),Math.min(1.5,.12+l[1]*k),Math.min(1.5,.12+l[2]*k));a.update(dt,far)}
 /* 自己的手 */
 const hands=[-1,1].map(s=>{const g=new T.Group(),a=new T.Mesh(new T.CylinderGeometry(.034,.045,.42,10),CL[1]);a.rotation.x=-1.45;a.position.z=.17;g.add(a);g.scale.setScalar(.8);const h=box(g,Zs,0,.03,-.1,.1,.05,.13);for(let i=0;i<4;i++)box(g,i%2?Zd:Zs,-.039+i*.026,.035,-.2,.02,.03,.1).rotation.x=.4;g.position.set(s*.24,-.27,-.5);g.s=s;cam.add(g);return g});
+/* ---------- 翻開躲藏點：翻的時候把批次裡那一個藏起來，換成一份門和布會動的，關好再換回去 ----------
+   face：正面朝翻的人；eye、at：鏡頭移到哪裡、看哪裡；man：躲的人在哪（床底那個是腳的位置，頭朝外）。都是家具自己的座標，床的 x 以翻的那一側為正 */
+const flipSrc={},lids=new Map(),spare={},ease=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+/* 一種家具一列。man：人在哪；pose：Press 站著貼緊、Cower 坐著縮、CowerLow 趴跪、CowerFlat 趴平；face：人轉幾度；look：臉轉向翻的人；rise：從多低冒出來；
+   move：會動的零件 {r 轉, p 移, s:[不動的那一邊的 x, 縮成幾倍]}，'*' 是整個；cloth＋fold：掀布，R 布離中心多遠、H 布頂多高、win 掀開的寬度；hand：手怎麼動 */
+const lift=(H,R,o)=>({cloth:/^cloth$/,fold:{H,R,win:[.62,.95],c:0,...o},hand:'lift'}),SIT=Math.PI/2;
+const LIDS={wardrobe:{model:'wardrobe',extra:'wardrobe_clothes',eye:[0,1.28,1.62],at:[0,.72,0],man:[0,.17,-.04],pose:'Cower',hand:'pull',move:{door_L:{r:[0,-1.95,0]},door_R:{r:[0,1.95,0]}}},
+  table:{model:'round_table',eye:[0,.74,1.72],at:[0,.44,0],man:[0,0,-.1],pose:'CowerLow',...lift(.766,.72,{round:1,win:[.5,1.02]})},
+  bed:{model:'bed_skirt',eye:[1.6,.36,.32],at:[.3,.2,.24],man:[-.58,0,-.95],aim:[.45,.36],pose:'CowerFlat',look:1,...lift(.35,.742,{side:1,low:1,win:[.42,.92],c:.24}),cloth:/^cloth_[LR]$/},
+  buffet:{model:'buffet_table',eye:[0,.72,1.6],at:[0,.44,0],man:[0,0,-.12],pose:'CowerLow',...lift(.885,.5)},
+  roulette:{model:'roulette_skirt',eye:[0,.66,1.6],at:[0,.38,0],man:[0,0,-.1],pose:'CowerLow',size:.88,...lift(.735,.46)},
+  piano:{model:'grand_piano',eye:[0,.56,1.75],at:[0,.34,0],man:[0,0,-.1],pose:'CowerLow',size:.8,...lift(.635,.55)},
+  lounger:{model:'lounger_towel',eye:[0,.4,2.05],at:[0,.2,.4],man:[.1,0,-1.05],pose:'CowerFlat',...lift(.455,.92,{low:1,win:[.6,.9]})},
+  seat:{model:null,eye:[0,1.85,-.2],at:[0,.5,-.78],man:[-.2,0,-.82],face:SIT,look:1,pose:'Cower',hand:'lean'},
+  locker:{model:'staff_locker',eye:[-.12,1.55,1.5],at:[0,1.3,0],man:[-.01,.15,-.03],pose:'Press',size:.93,hand:'pull1',move:{door_1:{r:[0,1.95,0]}}},
+  cupboard:{model:'kitchen_cupboard',eye:[-.2,.72,1.35],at:[-.3,.5,0],man:[-.33,.16,-.12],pose:'CowerLow',size:.84,hand:'side',move:{door_0:{p:[.64,0,.0]}}},
+  shower:{model:'shower_stall',eye:[-.15,1.5,1.75],at:[-.1,1.15,0],man:[-.12,.11,-.12],pose:'Press',hand:'side',move:{curtain:{s:[.56,.22]}}},
+  curtain:{model:'stage_curtain',eye:[0,1.5,1.6],at:[.1,1.2,0],man:[.1,0,-.2],pose:'Press',size:.9,hand:'side',move:{drape:{s:[.75,.18]}}},
+  rack:{model:'costume_rack',eye:[.1,1.25,1.55],at:[.15,.75,0],man:[.2,0,-.12],pose:'Cower',hand:'pull',move:{costumes:{s:[-.64,.34]}}},
+  crate:{model:'prop_trunk',eye:[0,1.5,1.35],at:[0,.62,0],man:[0,.12,-.1],pose:'Cower',size:.86,rise:-.42,hand:'lift',move:{lid:{r:[-1.75,0,0]}}},
+  trash:{model:'trash_cart',eye:[0,1.72,1.45],at:[0,.95,0],man:[0,.3,-.1],pose:'Cower',rise:-.4,hand:'lift',move:{lid:{r:[-1.8,0,0]}}},
+  laundry:{model:'laundry_cart',eye:[0,1.6,1.4],at:[0,.95,0],man:[0,.24,-.1],pose:'Cower',rise:-.4,hand:'lift',move:{sheets:{p:[0,.35,-.5],r:[-1.15,0,0]}}},
+  cage:{model:'roll_cage',eye:[.1,1.45,1.75],at:[0,1.05,0],man:[-.02,.6,-.12],pose:'Cower',size:.84,rise:-.25,hand:'side',move:{gate:{r:[0,-1.9,0]},sheets:{p:[0,.62,-.3],r:[-.9,0,0]}}},
+  lifeboat:{model:'lifeboat',rot:-SIT,eye:[0,2.65,1.75],at:[0,1.75,0],man:[0,1.18,-.25],pose:'Cower',rise:-.2,hand:'lift',move:{cover:{r:[0,0,-1.15]}}},
+  towel:{model:'towel_cart',eye:[0,1.35,1.2],at:[0,.5,-.75],man:[0,0,-.8],pose:'Cower',hand:'side',move:{'*':{p:[1.35,0,0]}}},
+  bookcase:{model:'bookcase',eye:[0,1.45,1.5],at:[0,1.05,-.5],man:[0,0,-.55],pose:'Press',hand:'side',move:{'*':{p:[1.3,0,0]}}},
+  board:{model:'ad_board',eye:[.1,1.5,1.7],at:[0,1.15,-.3],man:[0,0,-.32],pose:'Press',hand:'side1',move:{board:{r:[0,-1.75,0]}}},
+  hedge:{model:'hedge_box',eye:[0,1.5,1.45],at:[0,1.25,-.3],man:[0,0,-.4],pose:'Press',hand:'pull',move:{leaf_L:{p:[-.3,-.05,0],r:[0,0,.5]},leaf_R:{p:[.3,-.05,0],r:[0,0,-.5]}}},
+  luggage:{model:'luggage_pile',eye:[0,1.35,1.5],at:[0,.55,-.35],man:[0,0,-.5],pose:'Cower',hand:'pull',move:{pile_L:{p:[-.42,0,.05],r:[0,.3,0]},pile_R:{p:[.42,0,.05],r:[0,-.3,0]}}},
+  cabin:{model:'beach_cabin',eye:[0,1.5,1.95],at:[0,1.2,0],man:[0,.06,-.1],pose:'Press',hand:'pull',move:{door_L:{r:[0,-1.95,0]},door_R:{r:[0,1.95,0]}}},
+  duct:{model:'air_duct',eye:[0,.8,1.7],at:[0,.5,0],man:[0,.08,-.1],pose:'CowerLow',hand:'lift',move:{grille:{r:[-1.75,0,0]}}},
+  counter:{model:null,eye:[0,1.9,-.2],at:[0,.5,-.85],man:[-.2,0,-.88],face:SIT,look:1,pose:'Cower',hand:'lean'},
+  bar:{model:null,eye:[0,2.0,-.12],at:[0,.5,-.68],man:[-.2,0,-.68],face:SIT,look:1,pose:'Cower',hand:'lean'}};LIDS.closet=LIDS.wardrobe;
+const ONWORLDX=new Set(['bed','bookcase','towel']); // 這幾種左右照船的方向，不照家具的
+const lidOf=i=>LIDS[spotDefs[i].k],lidItem=i=>batch.items[skirtI[i]!==undefined?skirtI[i]:spotI[i]],lidTurn=i=>lidItem(i).turn+(lidOf(i).rot||0);
+const bedSide=i=>{const s=spotDefs[i];return ONWORLDX.has(s.k)?Math.sign(Math.cos(lidItem(i).turn)*(s.ax-s.x||1))||1:1};
+/* 家具座標 → 畫面座標 */
+const lidPoint=(i,[x,y,z],v=new T.Vector3())=>{const b=lidItem(i),t=lidTurn(i),c=Math.cos(t),n=Math.sin(t),k=b.scale[0];x*=bedSide(i)*k;y*=k;z*=k;return v.set(b.x+x*c+z*n,b.y+y,b.z-x*n+z*c)};
+const openness=f=>f<0?0:f<FLIP.shut?ease(.08,.44,f):1-ease(FLIP.shut,FLIP.end,f);
+function lidTake(i){const def=lidOf(i),k=def.model||'none',b=lidItem(i);let o=(spare[k]=spare[k]||[]).pop();
+  const src=flipSrc[k],has=t=>{let y=false;src.traverse(q=>y=y||t(q.name));return y},ok=src&&(!def.cloth||has(n=>def.cloth.test(n)))&&Object.keys(def.move||{}).every(n=>n==='*'||has(q=>q===n));
+  if(!o||o.real!==!!ok){o={k,real:!!ok,root:new T.Group(),in:new T.Group(),mats:[],cloth:[],move:[]};o.root.add(o.in);
+    const own=m=>{const c=m.clone();c.userData.c=m.color.clone();o.mats.push(c);return c};
+    if(ok){const known=new Map();for(const n of[k,def.extra])if(flipSrc[n]){const c=flipSrc[n].clone();c.traverse(q=>{if(!q.isMesh)return;if(!known.has(q.material))known.set(q.material,own(q.material));q.material=known.get(q.material)});o.in.add(c)}
+      o.root.traverse(q=>{const v=(def.move||{})[q.name];if(v&&!(q.parent&&q.parent.name===q.name))o.move.push({q,v,p:q.position.clone()});
+        if(def.cloth&&q.isMesh){let u=q;while(u&&!def.cloth.test(u.name))u=u.parent;if(u){q.geometry=q.geometry.clone();q.frustumCulled=false;const a=q.geometry.attributes;o.cloth.push({q,side:u.name==='cloth_L'?-1:1,p:a.position.array.slice(),n:a.normal.array.slice()})}}})}
+    if(ok&&def.move&&def.move['*'])o.move.push({q:o.in,v:def.move['*'],p:new T.Vector3(),w:1});
+    if(!ok){const p=boxOf(b.name)[0];o.root.add(o.box=new T.Mesh(p.geometry,own(p.material)))}}
+  o.i=i;const l=lit(b.x+Math.sin(b.turn)*.5,b.z+Math.cos(b.turn)*.5,b.d);for(const m of o.mats)m.color.copy(m.userData.c).multiply(new T.Color(...l));
+  o.root.position.set(b.x,b.y,b.z);o.root.rotation.set(0,b.turn,0);o.root.scale.set(...b.scale);decks[b.d].add(o.root);lidMove(o,0);return o}
+const lidGive=o=>{o.root.parent.remove(o.root);spare[o.k].push(o)};
+function lidMove(o,k){if(o.was===k&&o.wasI===o.i)return;o.was=k;o.wasI=o.i;
+  if(o.box){o.box.position.y=k*(lidOf(o.i).pose==='Press'?1.9:1.1);o.box.rotation.x=-k*.35;return}
+  const side=bedSide(o.i),f=lidOf(o.i).fold;for(const{q,v,p,w}of o.move){if(v.r)q.rotation.set(v.r[0]*k,v.r[1]*k,v.r[2]*k);
+    if(v.p)q.position.set(p.x+v.p[0]*k*(w?side:1),p.y+v.p[1]*k,p.z+v.p[2]*k);if(v.s){const z=1-(1-v.s[1])*k;q.scale.x=z;q.position.x=v.s[0]+(p.x-v.s[0])*z}}
+  for(const c of o.cloth)if(!f.side||c.side===side)fold(c,k,f);else if(c.bent)fold(c,0,f)}
+/* 掀布：每個點照它離布頂多遠，沿著一條往外、往上翻的弧線走；離手越遠翻得越少 */
+function fold(c,k,f){c.bent=k>0;const a=c.q.geometry.attributes,P=a.position.array,N=a.normal.array,p=c.p,n=c.n,{R,H,round,side,low,win,c:mid}=f;
+  for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],s=H-y;let ux=side?c.side:0,uz=side?0:1,off,w;
+    if(round){const r=Math.hypot(x,z)||1;ux=x/r;uz=z/r;off=r-R;w=1-ease(win[0],win[1],Math.abs(Math.atan2(x,z)))}else{off=x*ux+z*uz-R;w=1-ease(win[0],win[1],Math.abs((side?z:x)-mid))}
+    const g=k*w;if(s<=0||!g){for(let j=0;j<3;j++){P[i+j]=p[i+j];N[i+j]=n[i+j]}continue}
+    const ang=t=>g*(low?1.6*ease(0,.05,t)+.85*ease(.1,.2,t):3.35*ease(0,.24,t));
+    let o=0,h=0;const m=10,d=s/m;for(let j=0;j<m;j++){const t=ang((j+.5)*d);o+=Math.sin(t)*d;h-=Math.cos(t)*d}
+    if(!low)o*=1-2.6*w*(1-w);const t=ang(s),cs=Math.cos(t),sn=Math.sin(t),out=R+o+off*cs,nr=n[i]*ux+n[i+2]*uz,tx=n[i]-nr*ux,tz=n[i+2]-nr*uz,nn=nr*cs-n[i+1]*sn;
+    P[i]=ux*out+(uz&&!round?x:0);P[i+1]=H+h+off*sn;P[i+2]=uz*out+(ux&&!round?z:0);N[i]=ux*nn+tx;N[i+1]=nr*sn+n[i+1]*cs;N[i+2]=uz*nn+tz}
+  a.position.needsUpdate=a.normal.needsUpdate=true}
+function drawLids(p){G.spots.forEach((s,i)=>{let o=lids.get(i);const mine=p.st==='hide'&&Math.abs(p.x-s.X)+Math.abs(p.z-s.Z)<.1;
+    if(s.flip>=0&&!mine&&LIDS[s.k].model){if(!o)lids.set(i,o=lidTake(i));lidMove(o,openness(s.flip))}else if(o){lids.delete(i);lidGive(o);o=null}
+    const own=mode==='play'&&mine,bed=skirtI[i]!==undefined;
+    batch.set(spotI[i],{tilt:s.shake>0?Math.sin(performance.now()*.045)*.035*s.shake/.6:0,hidden:own||!!o&&!bed});if(bed)batch.set(skirtI[i],{hidden:own||!!o})})}
+/* 躲著的人：只有翻開時才畫。剛被咬到的那半秒還留在裡面，不然一翻開人就不見了 */
+function drawHider(q,n,dt,d){const i=spotAt.get(I(ci(n.x),ci(n.z)));if(n.st==='hide'&&i!==undefined)q.si=i;
+  const s=q.si===undefined?null:G.spots[q.si],on=s&&LIDS[s.k]&&s.flip>=0&&(n.st==='hide'||n.st==='down'&&n.down>2.1&&q.in);
+  if(!on){if(q.in){q.in=false;q.o.scale.setScalar(q.size);q.out=n.st==='down';q.o.rotation.y=q.out?Math.atan2(s.X-n.x,s.Z-n.z)+Math.PI/2:n.a}
+    if(n.st!=='down')q.out=false;if(q.out){const e=.48*ease(0,.7,n.down),y=q.o.rotation.y;q.o.position.x+=(s.X-n.x)*e+Math.sin(y)*1.7*e;q.o.position.z+=(s.Z-n.z)*e+Math.cos(y)*1.7*e} // 拖出來橫躺在家具前面，不要倒在翻的人臉上
+    return false}
+  const def=lidOf(q.si),b=lidItem(q.si),side=bedSide(q.si),fresh=!q.in;q.in=true;lidPoint(q.si,def.man,q.o.position);q.o.position.y+=(def.rise||0)*(1-openness(Math.min(s.flip,FLIP.bite)));
+  let turn=(def.face||0)*side;if(def.aim)turn=Math.atan2((def.aim[0]-def.man[0])*side,def.aim[1]-def.man[2]);q.o.rotation.y=lidTurn(q.si)+turn;q.o.scale.setScalar(.94*(def.size||1));q.sh.visible=false;
+  if(q.a){q.a.play(def.pose,{at:Math.max(0,Math.min(.99,s.flip-.1))});const l=lit(b.x+Math.sin(b.turn)*.5,b.z+Math.cos(b.turn)*.5,b.d);q.a.tint(...l.map(v=>Math.min(1.2,.1+v*.8)));q.a.update(fresh?.4:dt,fresh?0:d); // 剛出現時直接擺好姿勢，不然會從站著慢慢蹲下，頭穿過桌面和床
+    if(def.look)faceTo(q,lidPoint(q.si,def.eye,pt),ease(.25,.6,s.flip),def.face)}
+  else q.o.scale.y*={Press:.95,CowerFlat:.18}[def.pose]||.5;
+  return true}
+/* 翻的人：peek 是正在翻哪個、翻多久。鏡頭湊過去，看完再退回來 */
+/* 把臉轉向鏡頭（動作只管低頭抬頭，左右在這裡補） */
+const lookQ=new T.Quaternion(),lookP=new T.Quaternion(),lookA=new T.Vector3(),lookB=new T.Vector3(),lookC=new T.Vector3();
+function faceTo(q,to,k,up){const h=q.headBone=q.headBone||(()=>{let b;q.a.object.traverse(o=>{if(o.name==='Head')b=o});return b})();q.o.updateMatrixWorld(true);h.getWorldPosition(lookA);h.getWorldQuaternion(lookQ);
+  lookB.set(0,0,1).applyQuaternion(lookQ);const turn=near(Math.atan2(lookB.x,lookB.z),Math.atan2(to.x-lookA.x,to.z-lookA.z));
+  if(up){const v=lookC.copy(to).sub(lookA).normalize(),an=lookB.angleTo(v);h.parent.getWorldQuaternion(lookP).invert(); // 從上面探頭：連抬頭一起補
+    lookQ.setFromAxisAngle(lookB.cross(v).normalize().applyQuaternion(lookP),Math.min(1.5,an)*k);h.quaternion.premultiply(lookQ);return}
+  h.parent.getWorldQuaternion(lookP);lookQ.setFromAxisAngle(lookA.set(0,1,0).applyQuaternion(lookP.invert()),Math.max(-1.25,Math.min(1.25,turn))*k);h.quaternion.premultiply(lookQ)}
+let peek=null;const pv=new T.Vector3(),pt=new T.Vector3(),near=(a,b)=>((b-a+Math.PI)%TAU+TAU)%TAU-Math.PI;
+const peekBite=()=>peek.got?ease(FLIP.bite,.76,peek.t)*(1-ease(.95,1.15,peek.t)):0; // 裡面有人：撲上去
+function peekView(dt){if(!peek)return 0;peek.t+=dt;const k=ease(0,.26,peek.t)*(1-ease(.95,1.3,peek.t));if(peek.t>1.3){peek=null;return 0}
+  const d=lidOf(peek.i);lidPoint(peek.i,d.eye,pv);lidPoint(peek.i,d.at,pt);const x=pt.x-pv.x,y=pt.y-pv.y,z=pt.z-pv.z;
+  cam.position.lerp(pv.lerp(pt,.28*peekBite()),k);cam.rotation.x+=(Math.atan2(y,Math.hypot(x,z))-cam.rotation.x)*k;cam.rotation.y+=near(cam.rotation.y,Math.atan2(x,z)+Math.PI)*k;return k}
+const HAND={pull:(s,o)=>[s*(.07+.5*o),-.16+.02*o,-.62+.1*o,.1,-s*.25*o],lift:(s,o,wide)=>[s*(.22+(wide?.12:.05)*o),-.36+.33*o,-.6,.1+.85*o,s*.1],up:(s,o)=>[s*(.2+.2*o),-.34+.2*o,-.55,.1+.6*o,s*.1],
+  side:(s,o)=>[-.12+.5*o+s*.09,-.2+.03*o,-.6,.15,-.35*o],side1:(s,o)=>[.2-.55*o+s*.09,-.2+.03*o,-.6,.15,.35*o],pull1:(s,o)=>s>0?[.26,-.42,-.5,.12,.1]:[-.02+.42*o,-.16,-.6,.12,-.3*o],lean:(s,o)=>[s*(.24+.12*o),-.3+.02*o,-.5,-.15,s*.2]};
+function peekHands(k){const d=lidOf(peek.i),o=openness(peek.t),flip=d.hand[0]==='s'?bedSide(peek.i):1;for(const g of hands){const a=HAND[d.hand](g.s*flip,o,d.look);if(flip<0){a[0]*=-1;a[4]*=-1}
+    g.position.x+=(a[0]-g.position.x)*k;g.position.y+=(a[1]-g.position.y)*k;g.position.z+=(a[2]-g.position.z)*k;g.rotation.x+=(a[3]-g.rotation.x)*k;g.rotation.y+=(a[4]-g.rotation.y)*k;
+    const b=k*peekBite();g.position.x+=(g.s*.13-g.position.x)*b;g.position.y+=(-.25-g.position.y)*b;g.position.z+=(-.6-g.position.z)*b;g.rotation.x+=(.3-g.rotation.x)*b;g.rotation.y+=(g.s*.15-g.rotation.y)*b}}
 /* 噴霧粒子 */
 const puffs=[];const pm=new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.55,depthWrite:false});const pg=new T.SphereGeometry(.2,8,6);
 function spray(e){for(let i=0;i<14;i++){const o=new T.Mesh(pg,pm);o.position.copy(P3(e,1.2));const a=e.a+(Math.random()-.5)*.8,v=2+Math.random()*3;o.v=[Math.sin(a)*v,Math.random()*.8,Math.cos(a)*v];o.l=.9;S.add(o);puffs.push(o)}}
@@ -199,7 +308,7 @@ let mode='menu',yaw=0,pit=0,lun=0,shakeT=0,msgT=0,walk=0;
 const say=(s,t=3)=>{$('msg').textContent=s;msgT=t};
 function show(k){mode=k;for(const i of['menu','pause','end','lobby'])$(i).hidden=i!==k;$('hud').hidden=k!=='play'&&k!=='pause';$('pads').style.visibility=k==='play'?'':'hidden';if(input)input.enabled=k==='play';document.body.classList.toggle('playing',k==='play')}
 let input=null;const lock=()=>input.lock();
-function start(){newGame();G.p.ctl=0;meI=PEOPLE;L0.dash=0;L0.stam=6;ppl.forEach(q=>{skinTo(q,false);q.o.rotation.set(0,0,0)});yaw=Math.PI/2;pit=0;pause.resume();rumble();show('play');if(!document.body.classList.contains('touch'))lock();
+function start(){peek=null;newGame();G.p.ctl=0;meI=PEOPLE;L0.dash=0;L0.stam=6;ppl.forEach(q=>{skinTo(q,false);q.o.rotation.set(0,0,0)});yaw=Math.PI/2;pit=0;pause.resume();rumble();show('play');if(!document.body.classList.contains('touch'))lock();
   $('bst').textContent=times[0]?'最快 '+fmt(times[0]):'還沒有紀錄';say('先挑落單的下手',4)}
 function finish(){const w=G.over==='win',l=left();let rec=false;
   if(w){rec=!times.length||G.t<times[0];times.push(G.t);times.sort((a,b)=>a-b);times=times.slice(0,5);try{localStorage.setItem(KEY,JSON.stringify(times))}catch{}}
@@ -215,7 +324,7 @@ function events(){const my=me().ctl,dead=undead(me());for(const e of G.ev){if(e.
   if(e.k==='jam')say('有人擋在門口，關不起來',1.2);
   if(e.k==='breath')say('憋住了',1);
   if(e.k==='cough'&&me().st==='hide'&&Math.hypot(me().x-e.x,me().z-e.z)<.1)say('你咳出聲了',1.2);
-  if(e.k==='bite'){tone(e,'sawtooth',190,60,.3,.35);hiss(e,900,.25,.6);if(e.by===my){shakeT=.25;$('red').style.opacity=1}}
+  if(e.k==='bite'){tone(e,'sawtooth',190,60,.3,.35);hiss(e,900,.25,.6);if(e.by===my){if(peek)peek.got=true;shakeT=.25;$('red').style.opacity=1}}
   if(e.k==='scream')tone(e,'sawtooth',rnd(620,900),rnd(380,520),.7,.16);
   if(e.k==='cough'){hiss(e,700,.12,1.6);setTimeout(()=>mode==='play'&&hiss(e,600,.14,1.3),190)}
   if(e.k==='bang')tone(e,'triangle',120,45,.2,1);
@@ -227,6 +336,7 @@ function events(){const my=me().ctl,dead=undead(me());for(const e of G.ev){if(e.
   if(e.k==='empty'){tone(e,'triangle',300,200,.15,.25);say('空的',.8)}
   if(e.k==='rise')tone(e,'sawtooth',70,115,.8,.28);
   if(e.k==='sniff')hiss(e,1600,.5,1);
+  if(e.k==='flip'){if(/closet|wardrobe|locker|cupboard|cage|cabin|duct|crate|trash|board|bookcase/.test(e.s)){tone(e,'sawtooth',95,150,.35,.1);tone(e,'triangle',170,80,.12,.4)}else hiss(e,1900,.35,.7)}
   if(e.k==='spray'){hiss(e,2600,.7,1.6);spray(e)}
   if(e.k==='sprayed'){$('fogx').style.opacity=.85;say('被滅火器噴到',1.5)}
   if(e.k==='caught')say(!G.mp||me()===G.p?'穿幫了，有人看到你咬人':'零號病人被發現了，小心綠色的人',3.5);
@@ -255,17 +365,18 @@ function draw(dt,now){
   const p=me(),wild=p.ctl!==null&&undead(p);lookDecks(p);ringT-=dt;ring.visible=ringT>0;
   [...G.n,G.p].forEach((n,i)=>{const q=ppl[i],z=n.st==='zom'||(n===G.p&&!!G.caught);
     const dk=deckOf(n.z),near=seen(dk);q.o.visible=near&&Math.abs(n.x-p.x)<SEE_M[lite]&&n.st!=='hide'&&n!==p&&(n!==G.p||G.mp);if(near)q.o.position.copy(P3(n));
-    let da=((n.a-q.o.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;q.o.rotation.y+=da*Math.min(1,dt*10);
-    if((z||n.st==='down')!==!!q.z&&(z||n.down<1.2||n.st!=='down'))skinTo(q,z||n.st==='down');
+    const inside=n!==p&&near&&drawHider(q,n,dt,dist(n,p));if(inside)q.o.visible=true;
+    let da=inside||q.out?0:((n.a-q.o.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;q.o.rotation.y+=da*Math.min(1,dt*10);
+    if(!inside&&(z||n.st==='down')!==!!q.z&&(z||n.down<1.2||n.st!=='down'))skinTo(q,z||n.st==='down');
     if(n.st==='down'&&q.st!=='down'){let b=null,bd=2.2;[...G.n,G.p].forEach((m,j)=>{const e=m!==n&&undead(m)?dist(m,n):9;if(e<bd){bd=e;b=ppl[j]}});if(b)b.bite=.5}q.st=n.st;
-    if(q.a){if(q.o.visible)act(q,n,z,i,dt,dist(n,p))}else{const ph=now*(z?7:n.mv>2?13:6)+i,s=n.mv?Math.sin(ph):0,amp=n.mv>2?.75:.4;
+    if(inside);else if(q.a){if(q.o.visible)act(q,n,z,i,dt,dist(n,p))}else{const ph=now*(z?7:n.mv>2?13:6)+i,s=n.mv?Math.sin(ph):0,amp=n.mv>2?.75:.4;
     q.leg[0].rotation.x=s*amp;q.leg[1].rotation.x=-s*amp;
     if(n.st==='down'){const k=Math.min(1,(2.6-n.down)*3)*Math.min(1,n.down*2.5);q.b.rotation.x=-1.5*k;q.b.position.y=.16*k;q.arm[0].rotation.x=q.arm[1].rotation.x=-.4+Math.sin(now*25)*.3}
     else{q.b.position.y=n.mv?Math.abs(s)*.04:0;q.b.rotation.x=z?.3:n.mv>2?.14:0;
       const a=z?-1.45:n.st==='flee'&&n.phone&&!n.mv?-2.2:0;q.arm[0].rotation.x=a-s*(z?.15:amp);q.arm[1].rotation.x=a*(z?.85:1)+s*(z?.15:amp)}
     q.b.rotation.z=z?Math.sin(ph*.5)*.1:0;q.head.rotation.z=z?.35*(i%2?1:-1):0}
     const sc=wild&&p.sniff>0&&alive(n)&&dist(n,p)<scentR();q.sc.visible=sc&&mode!=='menu';if(sc){q.sc.position.copy(P3(n,1.1));const k=(.8+Math.sin(now*7+i)*.12)*Math.max(1,dist(n,p)*.06);q.sc.scale.set(k,k*1.4,1)}});
-  G.spots.forEach((s,i)=>batch.set(spotI[i],{tilt:s.shake>0?Math.sin(now*45)*.035*s.shake/.6:0,hidden:mode==='play'&&p.st==='hide'&&Math.abs(p.x-s.X)+Math.abs(p.z-s.Z)<.1}));
+  drawLids(p);
   G.doors.forEach((d,i)=>{const g=doorM[i],l=g.leaf;l.visible=!d.broken;const k=(d.closed?0:-1.5)+(g.leafY||0);l.rotation.y+=(k-l.rotation.y)*Math.min(1,dt*9)});
   G.phones.forEach((f,i)=>phoneM[i].l.visible=!f.used&&(!f.who||now%.4<.2));
   for(let i=puffs.length;i--;){const o=puffs[i];o.l-=dt;o.position.x+=o.v[0]*dt;o.position.y+=o.v[1]*dt;o.position.z+=o.v[2]*dt;o.scale.setScalar(1+(1-o.l)*2.5);if(o.l<0){S.remove(o);puffs.splice(i,1)}}
@@ -292,7 +403,8 @@ function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=clock.tick(
     const tall=sp&&grid[I(sp.x,sp.y)]===TALL,ey=hid?(tall?1.45:.62):dn?.35:1.58;eye+=(ey-eye)*Math.min(1,dt*7);
     const w3=P3(p);cam.position.set(w3.x+(sp?(cc(sp.ax)-sp.X)*.42:0),w3.y+eye+(calmMotion?0:Math.sin(walk)*.035),w3.z+(sp?(cc(sp.ay)-sp.Z)*.42:0));cam.rotation.set(pit+(calmMotion?0:Math.random()*shakeT*.1),yaw+Math.PI,calmMotion?0:dn?.5:Math.sin(walk*.5)*.008);
     for(const g of hands){const k=Math.sin(lun*Math.PI);g.visible=!hid&&!dn;g.position.set(g.s*(.24-.1*k),(dead?-.27:-.33)+.1*k+Math.sin(walk+g.s)*.012,-.5-.28*k);g.rotation.z=-g.s*.25*k;if(crowd)g.rotation.set(.12-.25*k,g.s*(.10+.12*k),-g.s*.25*k);if(g.dead!==dead){g.dead=dead;if(crowd)g.children.forEach(c=>c.visible=c.dead===dead);else g.children.forEach((c,i)=>{if(i)c.material=dead?(i%2?Zs:Zd):SK[0]})}}
-    const a=dn?null:aim(p),SEE={cage:'籠車',wardrobe:'衣櫃',bar:'吧台後面',bookcase:'書櫃後面',lounger:'躺椅底下',lifeboat:'救生艇',towel:'毛巾車',bed:'床底',closet:'衣櫃',cupboard:'櫥櫃',table:'桌巾底下',roulette:'賭桌底下',curtain:'布幕後面',crate:'道具箱',laundry:'洗衣籃',locker:'置物櫃',shower:'浴簾後面',buffet:'餐台布底下',counter:'料理台底下',seat:'座椅底下',rack:'戲服堆'};
+    if(peek){const k=peekView(dt);if(peek)peekHands(k)}
+    let a=dn||p.busy>0?null:aim(p);if(a&&a.k==='s'&&a.o.flip>=0)a=null;const SEE={trash:'垃圾車',duct:'通風管',luggage:'行李堆後面',board:'看板後面',piano:'鋼琴底下',hedge:'樹籬後面',cabin:'更衣間',cage:'籠車',wardrobe:'衣櫃',bar:'吧台後面',bookcase:'書櫃後面',lounger:'躺椅底下',lifeboat:'救生艇',towel:'毛巾車',bed:'床底',closet:'衣櫃',cupboard:'櫥櫃',table:'桌巾底下',roulette:'賭桌底下',curtain:'布幕後面',crate:'道具箱',laundry:'洗衣籃',locker:'置物櫃',shower:'浴簾後面',buffet:'餐台布底下',counter:'料理台底下',seat:'座椅後面',rack:'戲服堆'};
     $('cross').className=a&&!hid?'hot':'';
     $('tip').textContent=dn?'你被咬了，快變了':hid?'躲好了，再按一次出來':!a?'':a.k==='n'?'咬':a.k==='c'?'翻過隔板':a.k==='p'?(p.phone?`打電話中 ${Math.min(3,Math.floor(p.dial))} / 3 秒，別走開`:'打求救電話'):a.k==='d'?(dead?`撞門（還要 ${a.o.hp} 下）`:a.o.closed?'開門':'關門'):(dead?'翻':'躲進')+SEE[a.o.k];
     $('tm').textContent=fmt(G.t);const lv=left();$('cnt').textContent=dead?`${G.zoms} / ${PEOPLE+1}`:`活人 ${lv}`;const r=Math.max(0,Math.ceil(G.limit-G.t));$('heli').textContent=(r/60|0)+':'+String(r%60).padStart(2,'0');$('heli').style.color=r<=30?'#ff8a7a':'';
@@ -310,7 +422,7 @@ function frame(ms){requestAnimationFrame(frame);const now=ms/1000,dt=clock.tick(
 const V=$('view');
 const look=(x,y)=>{yaw-=x;pit=Math.max(-1.2,Math.min(1.2,pit-y))};
 const doBite=()=>{if(mode!=='play'||G.over)return;const p=me();if(p.st==='down')return;
-  if(undead(p)){if(p.cd>0)return;lun=1;if(!aim(p)&&p.slow<=0)L0.dash=POUNCE.time;if(net&&!net.host){p.cd=aim(p)?.5:POUNCE.miss;net.act('b')}else bite(p)}
+  if(undead(p)){if(p.cd>0||p.busy>0)return;const at=aim(p),flip=at&&at.k==='s';if(flip&&at.o.flip>=0)return;lun=flip?0:1;if(flip){peek={i:G.spots.indexOf(at.o),t:0};if(net&&!net.host)p.busy=FLIP.bite}if(!aim(p)&&p.slow<=0)L0.dash=POUNCE.time;if(net&&!net.host){p.cd=flip?FLIP.bite+.15:at?.5:POUNCE.miss;net.act('b')}else bite(p)}
   else{lun=.6;if(net&&!net.host)net.act('b');else use(p)}};
 const sniff=()=>{if(mode==='play')net&&!net.host?net.act('e'):skill(me())},order=()=>{if(mode==='play'&&undead(me()))net&&!net.host?net.act('q'):command(me())};
 const pauseGame=()=>{if(mode!=='play')return;if(net)show('pause');else pause.add('menu')};
@@ -354,18 +466,18 @@ const mkCode=()=>Array.from({length:4},()=>pick(NC)).join('');
 function hostHear(id,d){const n=net;if(!n)return;
   if(d.t==='n'){n.names[id]=clean(d.n);if(n.on&&!G.over){const c=G.n.filter(q=>q.ctl===null&&alive(q)&&q.st!=='hide'),v=pick(c.length?c:G.n.filter(q=>q.ctl===null&&q.st==='zom'));if(v){take(v,id);n.one(id,{t:'g'})}}lobbyOut();return}
   const i=n.ps[id];if(!n.on||i===undefined)return;const p=actor(i),ok=Number.isFinite;
-  if(d.t==='i'&&ok(d.x)&&ok(d.z)&&ok(d.a)){p.a=d.a;if(p.st==='hide'||p.st==='down'||d.e!==p.ep)return;
+  if(d.t==='i'&&ok(d.x)&&ok(d.z)&&ok(d.a)){p.a=d.a;if(p.st==='hide'||p.st==='down'||p.busy>0||d.e!==p.ep)return;
     const dd=deckOf(d.z)-deckOf(p.z);if(Math.hypot(d.x-p.x,d.z-p.z-dd*OFF)<3&&(!dd||los({x:d.x,z:d.z},p))&&!solid(ci(d.x),ci(d.z))){p.x=d.x;p.z=d.z;p.mv=+d.m||0}else p.ep++}
   if(d.t==='a'&&ok(d.a)&&p.st!=='down'){p.a=d.a;if(d.k==='b')undead(p)?bite(p):use(p);if(d.k==='e')skill(p);if(d.k==='q')command(p)}}
 function take(v,id){leave(v);v.ctl=id;v.path=null;v.order=v.dig=null;v.mv=0;v.ep++;if(v.st==='flee')v.st='calm';net.ps[id]=v.id}
 function hostStart(){const n=net,ids=Object.keys(n.names).map(Number);newGame(true);n.ps={};const z=pick(ids);G.p.ctl=z;n.ps[z]=PEOPLE;
   const c=G.n.filter(q=>!q.crew).sort(()=>Math.random()-.5);ids.forEach((id,i)=>{if(id!==z)take(c[i],id)});
   n.on=true;n.ts=0;n.evq=[];n.all({t:'g'});lobbyOut();hostSnap();enter(n.ps[n.id])}
-function enter(i){meI=i;L0.dash=0;L0.stam=6;yaw=me().a;pit=0;eye=1.58;ringT=0;pause.resume();ppl.forEach(q=>{q.o.rotation.set(0,0,0);skinTo(q,false)});rumble();show('play');$('bst').textContent='房間 '+net.code;
+function enter(i){peek=null;meI=i;L0.dash=0;L0.stam=6;yaw=me().a;pit=0;eye=1.58;ringT=0;pause.resume();ppl.forEach(q=>{q.o.rotation.set(0,0,0);skinTo(q,false)});rumble();show('play');$('bst').textContent='房間 '+net.code;
   if(!document.body.classList.contains('touch'))lock();say(me()===G.p?'你是零號病人。先裝正常人，挑落單的咬':undead(me())?'你是殭屍，去咬人':'你是乘客。有一個人不對勁，撐到直升機來',6)}
 function hostSnap(){const n=net,R=Math.round,A=[];for(const p of[...G.n,G.p])A.push(R(p.x*50),R(p.z*50),R((p.a%TAU+TAU)%TAU*40),ST.indexOf(p.st)+8*(p.mv>2.4?2:p.mv?1:0)+(p.phone?32:0)+(p.knows?64:0));
   const c={};for(const id in n.ps){const p=actor(n.ps[id]);c[id]=[n.ps[id],p.ep,...[p.cd,p.slow,p.scd,p.sniff,p.bcd,p.ocd,p.dial].map(v=>R(Math.max(0,v||0)*10)),p.bites]}
-  n.all({t:'s',A,c,T:+G.t.toFixed(2),L:G.limit,k:G.caught,o:G.sos,z:G.zoms,d:G.doors.map(d=>d.broken?9:d.closed?d.hp:0).join(''),h:G.phones.map(h=>h.used?2:h.who?1:0).join(''),w:G.spots.flatMap((s,i)=>s.shake>.2?[i]:[]),e:n.evq});n.evq=[]}
+  n.all({t:'s',A,c,T:+G.t.toFixed(2),L:G.limit,k:G.caught,o:G.sos,z:G.zoms,d:G.doors.map(d=>d.broken?9:d.closed?d.hp:0).join(''),h:G.phones.map(h=>h.used?2:h.who?1:0).join(''),w:G.spots.flatMap((s,i)=>s.shake>.2?[i]:[]),f:G.spots.flatMap((s,i)=>s.flip>=0?[i,R(s.flip*100)]:[]),e:n.evq});n.evq=[]}
 function hostStep(dt){if(!net.on)return;sub(dt);const n=net;for(const e of G.ev)if(n.evq.length<60){const q={...e};for(const k of['x','z','a'])if(q[k]!==undefined)q[k]=+q[k].toFixed(2);n.evq.push(q)}
   n.ts+=dt;if(n.ts>=SNAP||G.over){n.ts=0;hostSnap()}
   if(G.over){const rows=Object.keys(n.ps).map(id=>{const p=actor(n.ps[id]);return{n:n.names[id],z:p===G.p,T:p.T,b:p.bites,ok:p!==G.p&&alive(p)}});n.on=false;const d={t:'e',w:G.over==='win',T:G.t,l:left(),o:G.sos,rows};n.all(d);lobbyOut();netEnd(d)}}
@@ -382,10 +494,10 @@ function guestHear(d){const n=net;if(!n)return;
     const p=actor(mine);if(c[1]!==n.ep||n.wait){n.ep=c[1];p.x=d.A[mine*4]/50;p.z=d.A[mine*4+1]/50}
     p.cd=c[2]/10;p.slow=c[3]/10;p.scd=c[4]/10;p.sniff=c[5]/10;p.bcd=c[6]/10;p.ocd=c[7]/10;p.dial=c[8]/10;p.bites=c[9];
     G.t=d.T;G.limit=d.L;G.caught=d.k;G.sos=d.o;G.zoms=d.z;[...d.d].forEach((v,i)=>{const q=G.doors[i];q.broken=v==='9';q.closed=v>0&&v<9;q.hp=+v||3});
-    [...d.h].forEach((v,i)=>{G.phones[i].used=v==='2';G.phones[i].who=v==='1'?{}:null});for(const i of d.w)G.spots[i].shake=.35;G.ev.push(...d.e);
+    [...d.h].forEach((v,i)=>{G.phones[i].used=v==='2';G.phones[i].who=v==='1'?{}:null});for(const i of d.w)G.spots[i].shake=.35;for(let i=0,f=d.f||[];i<f.length;i+=2){const s=G.spots[f[i]],t=f[i+1]/100;if(s.flip<0||Math.abs(s.flip-t)>.25)s.flip=t}G.ev.push(...d.e);
     if(n.wait){n.wait=false;enter(mine)}}}
 function guestStep(dt){const n=net,p=me();G.t+=dt;for(const q of[...G.n,G.p]){if(q!==p&&q.tx!==undefined){const k=Math.min(1,dt*11);q.x+=(q.tx-q.x)*k;q.z+=(q.tz-q.z)*k}if(q.st==='down')q.down-=dt}
-  for(const s of G.spots)s.shake=Math.max(0,s.shake-dt);for(const k of['cd','slow','scd','sniff','bcd','ocd'])p[k]-=dt;
+  for(const s of G.spots){s.shake=Math.max(0,s.shake-dt);if(s.flip>=0&&(s.flip+=dt)>=FLIP.end)s.flip=-1}for(const k of['busy','cd','slow','scd','sniff','bcd','ocd'])p[k]-=dt;
   n.ti+=dt;if(n.ti>1/15&&n.ws.readyState===1){n.ti=0;n.ws.send(JSON.stringify({t:'i',e:n.ep,x:+p.x.toFixed(2),z:+p.z.toFixed(2),a:+(yaw%TAU).toFixed(3),m:+p.mv.toFixed(1)}))}}
 function netTick(dt){net.last=performance.now();net.host?hostStep(dt):guestStep(dt)}
 function netEnd(d){$('slit').style.display='none';

@@ -1,0 +1,4 @@
+import {fileURLToPath as _f} from 'node:url';const HOME=process.env.REPOS||_f(new URL('../..',import.meta.url)).replace(/\/$/,''),THREE_DIR=(process.env.THREE_DIR||HOME+'/three-r128/node_modules/three')+'/',PW=process.env.PLAYWRIGHT||'playwright';
+import fs from 'node:fs';const s=fs.readFileSync(HOME+'/zero-passenger/sim.js','utf8');new Function(s+`
+newGame();const p=G.p,L={dash:0,stam:6};const go=(x,y,a,n)=>{p.x=cc(x);p.z=cc(y);p.a=a;let last=heightAt(p.x,p.z),mx=0;const y0=last;for(let i=0;i<n;i++){const X=Math.sin(a),Z=Math.cos(a);moveLocal(p,.033,X,Z,1,L);const h=heightAt(p.x,p.z);mx=Math.max(mx,Math.abs(h-last));last=h}console.log('from',x,y,'height',y0,'->',last.toFixed(2),'deck',deckOf(p.z),'biggest step',mx.toFixed(3))};
+go(7,11,-Math.PI/2,90);go(1,34,Math.PI/2,90);go(20,34,-Math.PI/2,110);go(12,57,Math.PI/2,110);go(36,33,Math.PI/2,110);go(48,57,Math.PI/2,90);go(54,80,-Math.PI/2,90);`)()
